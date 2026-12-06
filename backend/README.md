@@ -11,6 +11,7 @@ in DynamoDB.
 - [API reference](#api-reference)
 - [Configuration](#configuration)
 - [Security](#security)
+- [Logs](#logs)
 - [Testing](#testing)
 - [Known limitations](#known-limitations)
 
@@ -301,6 +302,17 @@ one `SecureString` parameter that the function reads once per cold start:
 - Errors returned to clients never include internal details or what the gateway said. Gateway answers are logged
   without the request, because its headers carry the private key.
 - The Lambda role can only write its own log group, use the four tables and read the one SSM parameter.
+
+## Logs
+
+The Lambda writes to CloudWatch (`aws logs tail /aws/lambda/plushop-api --since 10m`):
+
+- When a payment attempt starts and when it finishes: transaction id, order id and status.
+- Each call to the payment gateway: reference, amount and installments, and the id and status it answered.
+- Client errors (`4xx`) as warnings, with method, path, status and message.
+- Failures with internal details that clients never see, as errors.
+
+The card token, the keys, the customer email, the signature and the gateway bodies are never logged.
 
 ## Testing
 

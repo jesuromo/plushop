@@ -76,7 +76,7 @@ Jest, with a minimum of 80% enforced. Run with `npm --prefix backend run test:co
 
 | Package    | Tests | Statements | Branches | Functions | Lines  |
 | ---------- | ----- | ---------- | -------- | --------- | ------ |
-| `backend/` | 232   | 99.78%     | 86.68%   | 99.29%    | 99.88% |
+| `backend/` | 235   | 99.78%     | 86.75%   | 99.29%    | 99.88% |
 | `frontend/`| 89    | 99.60%     | 98.96%   | 98.52%    | 99.54% |
 
 ## Future improvements

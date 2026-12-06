@@ -13,7 +13,7 @@ type ApiHandler = (
 let cachedHandler: Promise<ApiHandler> | undefined;
 
 async function createHandler(): Promise<ApiHandler> {
-  const app = await NestFactory.create(AppModule, { logger: ['error', 'warn'] });
+  const app = await NestFactory.create(AppModule, { logger: ['log', 'error', 'warn'] });
   configureApp(app);
   await app.init();
 
