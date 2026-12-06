@@ -1,13 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { Product } from '../../../domain/product/product';
-
-export class PriceResponse {
-  @ApiProperty({ example: 8500000, description: 'Amount in minor units (cents)' })
-  amountInCents: number;
-
-  @ApiProperty({ example: 'COP', description: 'ISO 4217 code' })
-  currency: string;
-}
+import { MoneyResponse } from '../shared/money.response';
 
 export class ProductResponse {
   @ApiProperty({ example: 'sleepy-p4anda' })
@@ -19,8 +12,8 @@ export class ProductResponse {
   @ApiProperty()
   description: string;
 
-  @ApiProperty({ type: PriceResponse })
-  price: PriceResponse;
+  @ApiProperty({ type: MoneyResponse })
+  price: MoneyResponse;
 
   @ApiProperty({ example: 12 })
   stock: number;
@@ -34,7 +27,7 @@ export class ProductResponse {
       id,
       name,
       description,
-      price: { amountInCents: price.amountInCents, currency: price.currency },
+      price: MoneyResponse.from(price),
       stock,
       imageUrl,
     };

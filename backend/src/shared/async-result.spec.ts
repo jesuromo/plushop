@@ -24,6 +24,19 @@ describe('AsyncResult', () => {
     expect(step).not.toHaveBeenCalled();
   });
 
+  it('combines several results that run in parallel', async () => {
+    const results = [start(1), start(2)];
+
+    expect(await AsyncResult.all(results)).toEqual(Result.ok([1, 2]));
+    expect(await AsyncResult.all([])).toEqual(Result.ok([]));
+  });
+
+  it('combines into the first failure of the list', async () => {
+    const results = [start(1), AsyncResult.from(Result.err<string, number>('first')), start(3)];
+
+    expect(await AsyncResult.all(results)).toEqual(Result.err('first'));
+  });
+
   it('turns a resolved promise into a success', async () => {
     const result = await AsyncResult.fromPromise(Promise.resolve(5), () => 'failed');
 

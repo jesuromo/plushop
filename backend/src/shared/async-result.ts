@@ -21,6 +21,11 @@ export class AsyncResult<T, E> implements PromiseLike<Result<T, E>> {
     );
   }
 
+  /** Runs the results in parallel and combines them. The first failure in the list wins. */
+  static all<T, E>(results: readonly AsyncResult<T, E>[]): AsyncResult<T[], E> {
+    return new AsyncResult(Promise.all(results).then((all) => Result.all(all)));
+  }
+
   map<U>(fn: (value: T) => U): AsyncResult<U, E> {
     return new AsyncResult(this.promise.then((result) => result.map(fn)));
   }
