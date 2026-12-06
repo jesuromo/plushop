@@ -11,7 +11,13 @@ variable "aws_region" {
 }
 
 variable "log_retention_days" {
-  description = "CloudWatch log retention (kept short to stay in the free tier)"
+  description = "CloudWatch log retention"
   type        = number
   default     = 7
+}
+
+variable "cors_origin" {
+  description = "Frontend origin allowed to call the API"
+  type        = string
+  default     = "http://localhost:5173"
 }

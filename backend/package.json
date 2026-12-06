@@ -17,11 +17,13 @@
     "test:watch": "jest --watch",
     "test:cov": "jest --coverage",
     "test:debug": "node --inspect-brk -r tsconfig-paths/register -r ts-node/register node_modules/.bin/jest --runInBand",
-    "seed": "ts-node scripts/seed/seed.ts"
+    "seed": "ts-node scripts/seed/seed.ts",
+    "package:lambda": "bash scripts/package-lambda.sh"
   },
   "dependencies": {
     "@aws-sdk/client-dynamodb": "^3.1185.0",
     "@aws-sdk/lib-dynamodb": "^3.1185.0",
+    "@codegenie/serverless-express": "^5.0.0",
     "@nestjs/common": "^11.0.1",
     "@nestjs/config": "^4.0.4",
     "@nestjs/core": "^11.0.1",
@@ -41,6 +43,7 @@
     "@nestjs/cli": "^11.0.0",
     "@nestjs/schematics": "^11.0.0",
     "@nestjs/testing": "^11.0.1",
+    "@types/aws-lambda": "^8.10.164",
     "@types/express": "^5.0.0",
     "@types/jest": "^30.0.0",
     "@types/node": "^24.0.0",
