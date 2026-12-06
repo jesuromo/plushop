@@ -23,11 +23,13 @@ resource "aws_lambda_function" "api" {
   source_code_hash = data.archive_file.api.output_base64sha256
 
   environment {
-    variables = {
-      PRODUCTS_TABLE = var.table_name
-      CORS_ORIGIN    = var.cors_origin
-      NO_COLOR       = "1"
-    }
+    variables = merge(
+      { for key, table in var.tables : "${upper(key)}_TABLE" => table.name },
+      {
+        CORS_ORIGIN = var.cors_origin
+        NO_COLOR    = "1"
+      },
+    )
   }
 
   depends_on = [aws_cloudwatch_log_group.api]

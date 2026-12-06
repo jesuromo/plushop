@@ -93,6 +93,9 @@
         "lines": 80
       }
     },
-    "testEnvironment": "node"
+    "testEnvironment": "node",
+    "setupFiles": [
+      "<rootDir>/test/setup-env.ts"
+    ]
   }
 }

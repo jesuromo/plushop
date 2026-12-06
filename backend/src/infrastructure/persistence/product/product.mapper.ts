@@ -21,13 +21,14 @@ export function toDomain(item: ProductItem): Result<Product, ProductError | Mone
 }
 
 export function toItem(product: Product): ProductItem {
+  const { id, name, description, price, stock, imageUrl } = product.properties;
   return {
-    productId: product.id,
-    name: product.name,
-    description: product.description,
-    priceInCents: product.price.amountInCents,
-    currency: product.price.currency,
-    stock: product.stock,
-    imageUrl: product.imageUrl,
+    productId: id,
+    name,
+    description,
+    priceInCents: price.amountInCents,
+    currency: price.currency,
+    stock,
+    imageUrl,
   };
 }

@@ -12,7 +12,7 @@ export interface ProductProperties {
 }
 
 export class Product {
-  private constructor(private readonly properties: ProductProperties) {}
+  private constructor(readonly properties: Readonly<ProductProperties>) {}
 
   static create(properties: ProductProperties): Result<Product, ProductError> {
     if (!properties.id.trim()) {
@@ -27,40 +27,16 @@ export class Product {
     return Result.ok(new Product({ ...properties }));
   }
 
-  get id(): string {
-    return this.properties.id;
-  }
-
-  get name(): string {
-    return this.properties.name;
-  }
-
-  get description(): string {
-    return this.properties.description;
-  }
-
-  get price(): Money {
-    return this.properties.price;
-  }
-
-  get stock(): number {
-    return this.properties.stock;
-  }
-
-  get imageUrl(): string {
-    return this.properties.imageUrl;
-  }
-
   ensureAvailable(quantity: number): Result<Product, ProductError> {
     if (!Number.isSafeInteger(quantity) || quantity < 1) {
       return Result.err({ type: 'INVALID_QUANTITY', quantity });
     }
-    if (quantity > this.stock) {
+    if (quantity > this.properties.stock) {
       return Result.err({
         type: 'INSUFFICIENT_STOCK',
-        productId: this.id,
+        productId: this.properties.id,
         requested: quantity,
-        available: this.stock,
+        available: this.properties.stock,
       });
     }
     return Result.ok(this);

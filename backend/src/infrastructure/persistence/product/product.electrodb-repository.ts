@@ -3,9 +3,9 @@ import { ProductRepository } from '../../../application/ports/out/product.reposi
 import { Product } from '../../../domain/product/product';
 import { AsyncResult } from '../../../shared/async-result';
 import { Result } from '../../../shared/result';
-import { toPersistenceError } from '../to-persistence-error';
+import { asPersistenceResult, toPersistenceError } from '../to-persistence-error';
 import { ProductEntity } from './product.electrodb-entity';
-import { ProductItem, toDomain, toItem } from './product.mapper';
+import { toDomain, toItem } from './product.mapper';
 
 export class ProductElectroDbRepository implements ProductRepository {
   constructor(private readonly entity: ProductEntity) {}
@@ -13,13 +13,14 @@ export class ProductElectroDbRepository implements ProductRepository {
   findAll(): AsyncResult<Product[], PersistenceError> {
     // TODO: add pagination to this query if the number of products grows.
     return AsyncResult.fromPromise(this.entity.scan.go({ pages: 'all' }), toPersistenceError).andThen(
-      ({ data }) => toProducts(data),
+      ({ data }) => Result.all(data.map((item) => asPersistenceResult(toDomain(item)))),
     );
   }
 
   findById(productId: string): AsyncResult<Product | null, PersistenceError> {
     return AsyncResult.fromPromise(this.entity.get({ productId }).go(), toPersistenceError).andThen(
-      ({ data }): Result<Product | null, PersistenceError> => (data ? toProduct(data) : Result.ok(null)),
+      ({ data }): Result<Product | null, PersistenceError> =>
+        data ? asPersistenceResult(toDomain(data)) : Result.ok(null),
     );
   }
 
@@ -29,19 +30,4 @@ export class ProductElectroDbRepository implements ProductRepository {
       () => product,
     );
   }
-}
-
-/** Stored data that breaks the domain rules is reported as a persistence error. */
-function toProduct(item: ProductItem): Result<Product, PersistenceError> {
-  return toDomain(item).match(
-    (product) => Result.ok(product),
-    (error) => Result.err(toPersistenceError(error)),
-  );
-}
-
-function toProducts(items: ProductItem[]): Result<Product[], PersistenceError> {
-  return items.reduce(
-    (result, item) => result.andThen((products) => toProduct(item).map((product) => [...products, product])),
-    Result.ok<Product[], PersistenceError>([]),
-  );
 }

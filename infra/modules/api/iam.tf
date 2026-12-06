@@ -1,4 +1,4 @@
-# Least privilege: the function writes its own logs and reads the products table.
+# The function writes its own logs and works only with the application tables.
 resource "aws_iam_role" "api" {
   name = var.name
 
@@ -26,8 +26,8 @@ resource "aws_iam_role_policy" "api" {
       },
       {
         Effect   = "Allow"
-        Action   = ["dynamodb:GetItem", "dynamodb:Scan"]
-        Resource = var.table_arn
+        Action   = ["dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:UpdateItem", "dynamodb:Scan"]
+        Resource = [for table in var.tables : table.arn]
       },
     ]
   })

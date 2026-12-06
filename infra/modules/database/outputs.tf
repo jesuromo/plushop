@@ -1,7 +1,6 @@
-output "products_table_name" {
-  value = aws_dynamodb_table.products.name
-}
-
-output "products_table_arn" {
-  value = aws_dynamodb_table.products.arn
+output "tables" {
+  description = "Name and ARN of every table, by logical name (products, customers, ...)"
+  value = {
+    for key, table in aws_dynamodb_table.table : key => { name = table.name, arn = table.arn }
+  }
 }

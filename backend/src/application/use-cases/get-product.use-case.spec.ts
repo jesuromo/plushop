@@ -11,7 +11,7 @@ describe('GetProductUseCase', () => {
   it('returns the requested product', async () => {
     const useCase = new GetProductUseCase(new ProductInMemoryRepository([bear]));
 
-    expect(unwrap(await useCase.execute(bear.id))).toBe(bear);
+    expect(unwrap(await useCase.execute(bear.properties.id))).toBe(bear);
   });
 
   it('fails when the product does not exist', async () => {
@@ -28,6 +28,6 @@ describe('GetProductUseCase', () => {
     const repository = new ProductInMemoryRepository();
     jest.spyOn(repository, 'findById').mockReturnValue(AsyncResult.from(Result.err(error)));
 
-    expect(unwrapError(await new GetProductUseCase(repository).execute(bear.id))).toEqual(error);
+    expect(unwrapError(await new GetProductUseCase(repository).execute(bear.properties.id))).toEqual(error);
   });
 });

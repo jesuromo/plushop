@@ -1,6 +1,6 @@
-output "products_table" {
-  description = "DynamoDB table with the product catalog"
-  value       = module.database.products_table_name
+output "tables" {
+  description = "DynamoDB table names"
+  value       = { for key, table in module.database.tables : key => table.name }
 }
 
 output "api_url" {

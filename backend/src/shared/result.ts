@@ -15,6 +15,14 @@ export class Result<T, E> {
     return new Result<T, E>({ ok: false, error });
   }
 
+  /** Turns a list of results into a result of the list. The first failure wins. */
+  static all<T, E>(results: readonly Result<T, E>[]): Result<T[], E> {
+    return results.reduce(
+      (all, result) => all.andThen((values) => result.map((value) => [...values, value])),
+      Result.ok<T[], E>([]),
+    );
+  }
+
   /** Transforms the value. Skipped on failure. */
   map<U>(fn: (value: T) => U): Result<U, E> {
     return this.state.ok ? Result.ok(fn(this.state.value)) : Result.err(this.state.error);
