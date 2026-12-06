@@ -50,7 +50,7 @@ export class Product {
   get imageUrl(): string {
     return this.properties.imageUrl;
   }
-  
+
   ensureAvailable(quantity: number): Result<Product, ProductError> {
     if (!Number.isSafeInteger(quantity) || quantity < 1) {
       return Result.err({ type: 'INVALID_QUANTITY', quantity });
