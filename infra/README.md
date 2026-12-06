@@ -42,6 +42,17 @@ cp backend.hcl.example backend.hcl   # set the bucket name
 tofu init -backend-config=backend.hcl
 ```
 
+## One-time setup: payment gateway settings
+
+The gateway keys are never in the repository, the state or the function settings. They live in one encrypted
+SSM parameter that the Lambda reads at start-up (free tier). Create it by hand, replacing the placeholders
+with the sandbox values:
+
+```bash
+aws ssm put-parameter --name /plushop/gateway --type SecureString --overwrite --value \
+  '{"baseUrl":"<sandbox url>","publicKey":"<public key>","privateKey":"<private key>","integritySecret":"<integrity secret>"}'
+```
+
 ## Deploy
 
 Package the backend first: OpenTofu zips `backend/build/lambda`, which must exist before `plan`.

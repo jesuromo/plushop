@@ -26,8 +26,9 @@ resource "aws_lambda_function" "api" {
     variables = merge(
       { for key, table in var.tables : "${upper(key)}_TABLE" => table.name },
       {
-        CORS_ORIGIN = var.cors_origin
-        NO_COLOR    = "1"
+        CORS_ORIGIN          = var.cors_origin
+        GATEWAY_CONFIG_PARAM = var.gateway_parameter
+        NO_COLOR             = "1"
       },
     )
   }
