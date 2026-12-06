@@ -1,0 +1,37 @@
+import { Result } from './result';
+
+describe('Result', () => {
+  const double = (n: number) => n * 2;
+  const positive = (n: number): Result<number, string> => (n > 0 ? Result.ok(n) : Result.err('not positive'));
+
+  it('maps the value of a success', () => {
+    expect(Result.ok(2).map(double)).toEqual(Result.ok(4));
+  });
+
+  it('chains steps that can fail', () => {
+    expect(Result.ok(1).andThen(positive)).toEqual(Result.ok(1));
+    expect(Result.ok(-1).andThen(positive)).toEqual(Result.err('not positive'));
+  });
+
+  it('skips the remaining steps after a failure', () => {
+    const step = jest.fn(positive);
+    const mapper = jest.fn(double);
+
+    const result = Result.err<string, number>('boom').andThen(step).map(mapper);
+
+    expect(result).toEqual(Result.err('boom'));
+    expect(step).not.toHaveBeenCalled();
+    expect(mapper).not.toHaveBeenCalled();
+  });
+
+  it('matches each outcome with its handler', () => {
+    const describeResult = (result: Result<number, string>) =>
+      result.match(
+        (value) => `ok ${value}`,
+        (error) => `error ${error}`,
+      );
+
+    expect(describeResult(Result.ok(1))).toBe('ok 1');
+    expect(describeResult(Result.err('boom'))).toBe('error boom');
+  });
+});
