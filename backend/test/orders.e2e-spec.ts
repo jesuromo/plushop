@@ -66,6 +66,32 @@ describe('Orders API', () => {
     await http().get(`/orders/${id}`).expect(200, created.body);
   });
 
+  it('exposes the delivery of an order, which starts pending', async () => {
+    const { id: customerId } = await createCustomer();
+    const created = await http()
+      .post('/orders')
+      .send({
+        customerId,
+        items: [{ productId: 'bear-01', quantity: 2 }],
+        delivery: { ...delivery, notes: 'Front desk' },
+      })
+      .expect(201);
+    const orderId = (created.body as { id: string }).id;
+
+    await http()
+      .get(`/deliveries/${orderId}`)
+      .expect(200, {
+        orderId,
+        status: 'PENDING',
+        address: 'Calle 1 # 2-3',
+        city: 'Bogota',
+        notes: 'Front desk',
+        items: [{ productId: 'bear-01', quantity: 2 }],
+      });
+    await http().get('/deliveries/3f6c0f1e-8f4e-4b0e-9a57-6f1f4d2b7c11').expect(404);
+    await http().get('/deliveries/not-a-uuid').expect(400);
+  });
+
   it('answers 404 for an unknown customer, product or order', async () => {
     const { id: customerId } = await createCustomer();
     const items = [{ productId: 'bear-01', quantity: 1 }];
