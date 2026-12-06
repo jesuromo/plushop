@@ -5,6 +5,7 @@ import { formatMoney } from '../utils/format';
 
 const store = useStore();
 const quantities = reactive({});
+const brokenImages = reactive({});
 const quantityOf = (product) => quantities[product.id] ?? 1;
 
 const buy = (product) =>
@@ -17,7 +18,17 @@ const buy = (product) =>
     <p v-if="!store.state.products.length && !store.state.error">Loading products...</p>
     <div class="grid">
       <article v-for="product in store.state.products" :key="product.id" class="card">
-        <div class="image">{{ product.name.charAt(0) }}</div>
+        <div class="image">
+          <img
+            v-if="product.imageUrl && !brokenImages[product.id]"
+            :src="product.imageUrl"
+            :alt="product.name"
+            loading="lazy"
+            referrerpolicy="no-referrer"
+            @error="brokenImages[product.id] = true"
+          />
+          <template v-else>{{ product.name.charAt(0) }}</template>
+        </div>
         <h3>{{ product.name }}</h3>
         <p>{{ product.description }}</p>
         <p class="price">{{ formatMoney(product.price) }}</p>

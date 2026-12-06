@@ -91,7 +91,8 @@ aws logs tail /aws/lambda/plushop-api --since 10m
 The built site lives in a private S3 bucket and is served only through CloudFront (origin access control), with
 the default `*.cloudfront.net` HTTPS certificate: no domain is needed. The distribution adds these headers:
 HSTS, `X-Content-Type-Options`, `X-Frame-Options: DENY`, `Referrer-Policy` and a Content Security Policy that only
-lets the page call itself, the API (`*.execute-api.<region>.amazonaws.com`) and the payment gateway.
+lets the page call itself, the API (`*.execute-api.<region>.amazonaws.com`) and the payment gateway, and load
+images from any HTTPS site (the product images are external links).
 
 The apply also sets the API `cors_origin` to the CloudFront URL. The API allows a single origin: to call it from
 a local frontend, apply with `-var cors_origin=http://localhost:5173`.

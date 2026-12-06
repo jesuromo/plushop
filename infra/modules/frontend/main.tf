@@ -48,7 +48,7 @@ resource "aws_cloudfront_response_headers_policy" "security" {
       content_security_policy = join("; ", [
         "default-src 'self'",
         "connect-src 'self' https://*.execute-api.${var.api_region}.amazonaws.com ${var.gateway_origin}",
-        "img-src 'self' data:",
+        "img-src 'self' data: https:",
         "object-src 'none'",
         "base-uri 'self'",
         "form-action 'self'",
