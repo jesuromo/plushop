@@ -2,7 +2,7 @@
 import { computed, reactive, ref } from 'vue';
 import { useStore } from 'vuex';
 import { detectBrand } from '../utils/card';
-import { formatCardNumber, formatExpiry, keepDigits } from '../utils/format';
+import { formatCardNumber, formatExpiry, formatPhone, keepDigits } from '../utils/format';
 import { validateCheckout } from '../utils/validation';
 
 const store = useStore();
@@ -19,7 +19,10 @@ const product = computed(() => store.getters.selectedProduct);
 const onNumber = (event) => (event.target.value = card.number = formatCardNumber(event.target.value));
 const onExpiry = (event) => (event.target.value = card.expiry = formatExpiry(event.target.value));
 const onCvc = (event) => (event.target.value = card.cvc = keepDigits(event.target.value, 3));
-const onPhone = (event) => (event.target.value = form.phone = keepDigits(event.target.value, 10));
+const onPhone = (event) => {
+  form.phone = keepDigits(event.target.value, 15);
+  event.target.value = formatPhone(form.phone);
+};
 
 function validate() {
   errors.value = validateCheckout(card, form);
@@ -77,7 +80,7 @@ const submit = () => {
       </label>
       <label>
         Phone
-        <input :value="form.phone" type="tel" inputmode="numeric" autocomplete="tel" @input="onPhone" />
+        <input :value="formatPhone(form.phone)" type="tel" inputmode="numeric" autocomplete="tel" @input="onPhone" />
         <small v-if="errors.phone" class="error">{{ errors.phone }}</small>
       </label>
     </div>

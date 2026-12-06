@@ -38,7 +38,7 @@ describe('CheckoutForm', () => {
     await field(wrapper, 'tel').setValue('312 333-2222abc99');
     await field(wrapper, 'cc-csc').setValue('1a2b3c4');
     await field(wrapper, 'cc-exp').setValue('12/3x0');
-    expect(field(wrapper, 'tel').element.value).toBe('3123332222');
+    expect(field(wrapper, 'tel').element.value).toBe('312 333 222299');
     expect(field(wrapper, 'cc-csc').element.value).toBe('123');
     expect(field(wrapper, 'cc-exp').element.value).toBe('12/30');
   });

@@ -1,4 +1,4 @@
-import { formatCardNumber, formatExpiry, formatMoney, keepDigits } from '../../src/utils/format';
+import { formatCardNumber, formatExpiry, formatMoney, formatPhone, keepDigits } from '../../src/utils/format';
 
 describe('keepDigits', () => {
   it('removes everything that is not a digit and cuts to the maximum length', () => {
@@ -31,5 +31,16 @@ describe('formatMoney', () => {
   it('shows the amount in pesos from cents', () => {
     const text = formatMoney({ amountInCents: 11200000, currency: 'COP' });
     expect(text.replace(/\s/g, ' ')).toBe('$ 112.000');
+  });
+});
+
+describe('formatPhone', () => {
+  it('groups the digits as 3, 3 and 4', () => {
+    expect(formatPhone('')).toBe('');
+    expect(formatPhone('31')).toBe('31');
+    expect(formatPhone('3123')).toBe('312 3');
+    expect(formatPhone('3123332')).toBe('312 333 2');
+    expect(formatPhone('3123332222')).toBe('312 333 2222');
+    expect(formatPhone('573123332222')).toBe('573 123 332222');
   });
 });

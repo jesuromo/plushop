@@ -40,9 +40,11 @@ describe('validateCheckout', () => {
     expect(validateCheckout(validCard, { ...validForm, email: 'test@test' }).email).toBeDefined();
   });
 
-  it('accepts only phones with 10 digits', () => {
-    expect(validateCheckout(validCard, { ...validForm, phone: '312333222' }).phone).toBe('Enter 10 digits');
-    expect(validateCheckout(validCard, { ...validForm, phone: '31233322221' }).phone).toBe('Enter 10 digits');
+  it('accepts only phones with 7 to 15 digits', () => {
+    expect(validateCheckout(validCard, { ...validForm, phone: '123456' }).phone).toBe('Enter 7 to 15 digits');
+    expect(validateCheckout(validCard, { ...validForm, phone: '1'.repeat(16) }).phone).toBe('Enter 7 to 15 digits');
+    expect(validateCheckout(validCard, { ...validForm, phone: '1234567' }).phone).toBeUndefined();
+    expect(validateCheckout(validCard, { ...validForm, phone: '1'.repeat(15) }).phone).toBeUndefined();
   });
 
   it('rejects a cvc that does not have 3 digits', () => {
