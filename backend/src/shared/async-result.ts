@@ -30,6 +30,18 @@ export class AsyncResult<T, E> implements PromiseLike<Result<T, E>> {
     return new AsyncResult(this.promise.then((result) => result.map(fn)));
   }
 
+  /** Recovers from a failure with another step. Skipped on success. */
+  orElse<U, F>(fn: (error: E) => Result<U, F> | AsyncResult<U, F>): AsyncResult<T | U, F> {
+    return new AsyncResult<T | U, F>(
+      this.promise.then((result) =>
+        result.match<Promise<Result<T | U, F>>>(
+          (value) => Promise.resolve(Result.ok(value)),
+          async (error) => await fn(error),
+        ),
+      ),
+    );
+  }
+
   andThen<U, F>(fn: (value: T) => Result<U, F> | AsyncResult<U, F>): AsyncResult<U, E | F> {
     return new AsyncResult<U, E | F>(
       this.promise.then((result) =>

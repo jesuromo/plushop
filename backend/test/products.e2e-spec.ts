@@ -77,6 +77,7 @@ describe('Products API', () => {
       '/orders',
       '/orders/{orderId}',
       '/orders/{orderId}/transactions',
+      '/transactions/{transactionId}',
     ]);
   });
 });

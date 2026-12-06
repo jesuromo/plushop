@@ -1,5 +1,11 @@
 import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
-import { DynamoDBDocumentClient, GetCommand, PutCommand, ScanCommand } from '@aws-sdk/lib-dynamodb';
+import {
+  DynamoDBDocumentClient,
+  GetCommand,
+  PutCommand,
+  ScanCommand,
+  TransactWriteCommand,
+} from '@aws-sdk/lib-dynamodb';
 
 type Item = Record<string, unknown>;
 
@@ -23,10 +29,20 @@ export class FakeDynamoDb {
     return this.commands.filter((command) => command instanceof PutCommand).map((command) => command.input);
   }
 
+  /** Writes of the TransactWrite commands received so far. */
+  get transactionWrites() {
+    return this.commands
+      .filter((command) => command instanceof TransactWriteCommand)
+      .map((command) => command.input.TransactItems ?? []);
+  }
+
   private handle(command: unknown): Promise<unknown> {
     this.commands.push(command);
     if (command instanceof PutCommand) {
       this.items.set(command.input.Item?.pk as string, command.input.Item as Item);
+      return Promise.resolve({});
+    }
+    if (command instanceof TransactWriteCommand) {
       return Promise.resolve({});
     }
     if (command instanceof GetCommand) {

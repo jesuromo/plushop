@@ -37,6 +37,18 @@ describe('AsyncResult', () => {
     expect(await AsyncResult.all(results)).toEqual(Result.err('first'));
   });
 
+  it('recovers from a failure and leaves a success alone', async () => {
+    const recovered = AsyncResult.from(Result.err<string, number>('bad')).orElse((error) =>
+      Result.ok(error.length),
+    );
+
+    expect(await recovered).toEqual(Result.ok(3));
+    expect(await start(1).orElse(() => Result.ok(0))).toEqual(Result.ok(1));
+    expect(
+      await AsyncResult.from(Result.err<string, number>('bad')).orElse((e) => Result.err(`${e}!`)),
+    ).toEqual(Result.err('bad!'));
+  });
+
   it('turns a resolved promise into a success', async () => {
     const result = await AsyncResult.fromPromise(Promise.resolve(5), () => 'failed');
 

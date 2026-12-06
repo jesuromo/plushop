@@ -14,6 +14,7 @@ import {
 import { Clock } from '../ports/out/clock';
 import { CustomerRepository } from '../ports/out/customer.repository';
 import { IdGenerator } from '../ports/out/id-generator';
+import { OrderPayments } from '../ports/out/order-payments';
 import { OrderRepository } from '../ports/out/order.repository';
 import { PaymentGateway, PaymentGatewayError } from '../ports/out/payment-gateway';
 import { TransactionRepository } from '../ports/out/transaction.repository';
@@ -21,7 +22,7 @@ import { TransactionRepository } from '../ports/out/transaction.repository';
 type Outcome = Result<Transaction, CreateTransactionError>;
 
 /**
- * Starts a payment attempt: reserves the order, records the transaction and charges the gateway.
+ * Starts a payment attempt: reserves the order and its stock, then charges the gateway.
  * The outcome of the payment arrives later, so the transaction is returned still pending.
  */
 @Injectable()
@@ -30,6 +31,7 @@ export class CreateTransactionUseCase implements CreateTransactionPort {
     private readonly orderRepository: OrderRepository,
     private readonly customerRepository: CustomerRepository,
     private readonly transactionRepository: TransactionRepository,
+    private readonly orderPayments: OrderPayments,
     private readonly paymentGateway: PaymentGateway,
     private readonly idGenerator: IdGenerator,
     private readonly clock: Clock,
@@ -49,104 +51,90 @@ export class CreateTransactionUseCase implements CreateTransactionPort {
               ? Result.ok(customer)
               : Result.err({ type: 'CUSTOMER_NOT_FOUND', customerId: order.properties.customerId }),
           )
-          .andThen((customer) => {
-            const transactionId = this.idGenerator.next();
-            return this.reserve(order, transactionId).andThen((reserved) =>
-              AsyncResult.from(this.pay(transactionId, reserved, customer, input)),
-            );
-          }),
+          .andThen((customer) =>
+            this.reserve(order).andThen((reserved) => this.charge(reserved, customer, input)),
+          ),
       );
   }
 
-  /** Only one request can win the reservation: the write is conditional on the order still being payable. */
-  private reserve(order: Order, transactionId: string) {
-    return AsyncResult.from(order.startPayment(transactionId, this.clock.now())).andThen((reserved) =>
-      this.orderRepository.update(reserved, 'PENDING_PAYMENT'),
-    );
-  }
-
-  private async pay(
-    transactionId: string,
-    reserved: Order,
-    customer: Customer,
-    input: CreateTransactionInput,
-  ): Promise<Outcome> {
+  /** Only one request can win: the write is conditional on the order still being payable. */
+  private reserve(
+    order: Order,
+  ): AsyncResult<{ order: Order; transaction: Transaction }, CreateTransactionError> {
     const now = this.clock.now();
-    const created = AsyncResult.from(
-      Transaction.create({
-        id: transactionId,
-        orderId: reserved.properties.id,
-        amount: reserved.pricing.total,
-        createdAt: now,
-        updatedAt: now,
-      }),
-    ).andThen((transaction) => this.transactionRepository.create(transaction));
+    const transactionId = this.idGenerator.next();
 
-    return (await created).match(
-      (transaction) => this.charge(transaction, reserved, customer, input),
-      (error) => this.releaseAndFail(transactionId, reserved, error),
+    return AsyncResult.from(
+      order.startPayment(transactionId, now).andThen((reserved) =>
+        Transaction.create({
+          id: transactionId,
+          orderId: reserved.properties.id,
+          amount: reserved.pricing.total,
+          createdAt: now,
+          updatedAt: now,
+        }).map((transaction) => ({ order: reserved, transaction })),
+      ),
+    ).andThen(({ order: reserved, transaction }) =>
+      this.orderPayments.reserve(reserved, transaction).map(() => ({ order: reserved, transaction })),
     );
   }
 
-  private async charge(
-    transaction: Transaction,
-    reserved: Order,
+  private charge(
+    { order, transaction }: { order: Order; transaction: Transaction },
     customer: Customer,
     input: CreateTransactionInput,
-  ): Promise<Outcome> {
-    const answer = await this.paymentGateway.charge({
-      reference: transaction.properties.id,
-      amount: transaction.properties.amount,
-      customerEmail: customer.properties.email,
-      cardToken: input.cardToken,
-      installments: input.installments,
-    });
-
-    return answer.match(
-      (payment) =>
-        Promise.resolve(
-          AsyncResult.from(
-            transaction.withGatewayTransactionId(payment.gatewayTransactionId, this.clock.now()),
-          )
-            .andThen((updated) => this.transactionRepository.update(updated))
-            .then((result): Outcome => result),
+  ): AsyncResult<Transaction, CreateTransactionError> {
+    return AsyncResult.from(
+      Promise.resolve(
+        this.paymentGateway.charge({
+          reference: transaction.properties.id,
+          amount: transaction.properties.amount,
+          customerEmail: customer.properties.email,
+          cardToken: input.cardToken,
+          installments: input.installments,
+        }),
+      ).then((answer): Promise<Outcome> =>
+        answer.match(
+          (payment) =>
+            Promise.resolve(
+              AsyncResult.from(
+                transaction.withGatewayTransactionId(payment.gatewayTransactionId, this.clock.now()),
+              )
+                .andThen((updated) => this.transactionRepository.update(updated))
+                .then((result): Outcome => result),
+            ),
+          (error) => this.handleGatewayError(order, transaction, error),
         ),
-      (error) => this.handleGatewayError(transaction, reserved, error),
+      ),
     );
   }
 
   /**
-   * A refused request charged nothing, so the attempt ends and the order can be paid again. When the
-   * gateway does not answer, the charge may still have gone through: the attempt stays pending and the
-   * order reserved until the real outcome is known.
+   * A refused request charged nothing, so the attempt ends and the order is payable again with its stock
+   * returned. When the gateway does not answer, the charge may still have gone through: the attempt stays
+   * pending and the order reserved until the real outcome is known.
    */
   private async handleGatewayError(
+    order: Order,
     transaction: Transaction,
-    reserved: Order,
     error: PaymentGatewayError,
   ): Promise<Outcome> {
     if (error.type === 'GATEWAY_UNAVAILABLE') {
       return Result.err(error);
     }
 
-    const finalized = await AsyncResult.from(
-      transaction.finalize('ERROR', { rejection: error.reason }, this.clock.now()),
-    ).andThen((ended) => this.transactionRepository.update(ended));
-    return finalized.match(
-      () => this.releaseAndFail(transaction.properties.id, reserved, error),
-      (failure) => Promise.resolve(Result.err(failure)),
-    );
-  }
+    const now = this.clock.now();
+    const closed = await AsyncResult.from(
+      transaction
+        .finalize('ERROR', { rejection: error.reason }, now)
+        .andThen((ended) =>
+          order.releasePayment(ended.properties.id, now).map((released) => ({ ended, released })),
+        ),
+    ).andThen(({ ended, released }) => this.orderPayments.settle(released, ended));
 
-  /** Best effort: if the order cannot be released the original error is still the one to report. */
-  private async releaseAndFail(
-    transactionId: string,
-    reserved: Order,
-    error: CreateTransactionError,
-  ): Promise<Outcome> {
-    await AsyncResult.from(reserved.releasePayment(transactionId, this.clock.now())).andThen((released) =>
-      this.orderRepository.update(released, 'PAYMENT_IN_PROGRESS'),
+    return closed.match(
+      (): Outcome => Result.err(error),
+      (failure): Outcome => Result.err(failure),
     );
-    return Result.err(error);
   }
 }

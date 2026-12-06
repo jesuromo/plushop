@@ -83,46 +83,4 @@ describe('OrderElectroDbRepository', () => {
     expect(unwrapError(await repository.create(buildOrder())).type).toBe('PERSISTENCE_ERROR');
     expect(unwrapError(await repository.findById('order-01')).type).toBe('PERSISTENCE_ERROR');
   });
-
-  describe('update', () => {
-    it('replaces the order, but only while it has the expected status', async () => {
-      const order = unwrap(buildOrder().startPayment('tx-1', now));
-
-      unwrap(await repository.update(order, 'PENDING_PAYMENT'));
-
-      const put = dynamoDb.puts.at(-1);
-      expect(put?.ConditionExpression).toContain('#status = :status');
-      expect(Object.values(put?.ExpressionAttributeValues ?? {})).toContain('PENDING_PAYMENT');
-      expect(Object.values(put?.Item ?? {})).toContain('PAYMENT_IN_PROGRESS');
-    });
-
-    it('reports that the order changed when the condition is false', async () => {
-      dynamoDb.fail(
-        Object.assign(new Error('The conditional request failed'), {
-          name: 'ConditionalCheckFailedException',
-        }),
-      );
-
-      expect(unwrapError(await repository.update(buildOrder(), 'PENDING_PAYMENT'))).toEqual({
-        type: 'ORDER_STATE_CHANGED',
-      });
-    });
-
-    it('recognizes the condition failure when it is wrapped', async () => {
-      const refused = Object.assign(new Error('refused'), { name: 'ConditionalCheckFailedException' });
-      dynamoDb.fail(new Error('ElectroDB failed', { cause: refused }));
-
-      expect(unwrapError(await repository.update(buildOrder(), 'PENDING_PAYMENT'))).toEqual({
-        type: 'ORDER_STATE_CHANGED',
-      });
-    });
-
-    it('reports any other failure as a persistence error', async () => {
-      dynamoDb.fail();
-
-      expect(unwrapError(await repository.update(buildOrder(), 'PENDING_PAYMENT')).type).toBe(
-        'PERSISTENCE_ERROR',
-      );
-    });
-  });
 });

@@ -34,6 +34,8 @@ export function toHttpException(error: ApiError): HttpException {
       return new ConflictException(`Only ${error.available} units are available`);
     case 'ORDER_NOT_PAYABLE':
       return new ConflictException('The order is already paid');
+    case 'STOCK_UNAVAILABLE':
+      return new ConflictException(`There is not enough stock of "${error.productId}"`);
     case 'ORDER_STATE_CHANGED':
       return new ConflictException('The order was modified by another request, try again');
     case 'PAYMENT_IN_PROGRESS':

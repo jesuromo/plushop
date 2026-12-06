@@ -18,6 +18,7 @@ describe('toHttpException', () => {
     [{ type: 'ORDER_NOT_PAYABLE', status: 'PAID' }, 409],
     [{ type: 'PAYMENT_IN_PROGRESS' }, 409],
     [{ type: 'ORDER_STATE_CHANGED' }, 409],
+    [{ type: 'STOCK_UNAVAILABLE', productId: 'x' }, 409],
     [{ type: 'GATEWAY_REJECTED', reason: 'secret detail' }, 422],
     [{ type: 'GATEWAY_UNAVAILABLE', reason: 'secret detail' }, 502],
     [{ type: 'TRANSACTION_NOT_FOUND', transactionId: 'x' }, 404],
