@@ -42,6 +42,13 @@ npm --prefix backend run start:dev
 npm --prefix frontend run dev
 ```
 
+The API listens on `http://localhost:3000`, with its Swagger documentation at `http://localhost:3000/docs`.
+
+| Endpoint                   | Description          |
+| -------------------------- | -------------------- |
+| `GET /products`            | Lists the catalog    |
+| `GET /products/:productId` | Returns one product  |
+
 ## Test coverage
 
 _TBD_
