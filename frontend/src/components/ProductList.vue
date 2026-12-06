@@ -1,0 +1,40 @@
+<script setup>
+import { reactive } from 'vue';
+import { useStore } from 'vuex';
+import { formatMoney } from '../card';
+
+const store = useStore();
+const quantities = reactive({});
+const quantityOf = (product) => quantities[product.id] ?? 1;
+
+const buy = (product) =>
+  store.dispatch('startCheckout', { productId: product.id, quantity: quantityOf(product) });
+</script>
+
+<template>
+  <section>
+    <h2>Choose your plush</h2>
+    <p v-if="!store.state.products.length && !store.state.error">Loading products...</p>
+    <div class="grid">
+      <article v-for="product in store.state.products" :key="product.id" class="card">
+        <div class="image">{{ product.name.charAt(0) }}</div>
+        <h3>{{ product.name }}</h3>
+        <p>{{ product.description }}</p>
+        <p class="price">{{ formatMoney(product.price) }}</p>
+        <p :class="product.stock > 0 ? 'stock' : 'stock out'">
+          {{ product.stock > 0 ? `${product.stock} in stock` : 'Out of stock' }}
+        </p>
+        <label v-if="product.stock > 0">
+          Quantity
+          <input v-model.number="quantities[product.id]" type="number" min="1" :max="product.stock" :placeholder="1" />
+        </label>
+        <button
+          :disabled="product.stock === 0 || quantityOf(product) < 1 || quantityOf(product) > product.stock"
+          @click="buy(product)"
+        >
+          Pay with credit card
+        </button>
+      </article>
+    </div>
+  </section>
+</template>
