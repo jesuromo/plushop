@@ -5,4 +5,5 @@ export type OrderError =
   | { type: 'ORDER_NOT_FOUND'; orderId: string }
   | { type: 'ORDER_NOT_PAYABLE'; status: OrderStatus }
   | { type: 'PAYMENT_IN_PROGRESS' }
-  | { type: 'UNKNOWN_PAYMENT'; transactionId: string };
+  | { type: 'UNKNOWN_PAYMENT'; transactionId: string }
+  | { type: 'ORDER_STATE_CHANGED' };

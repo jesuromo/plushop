@@ -5,6 +5,17 @@ import { HttpPaymentGateway } from './http-payment-gateway';
 import { PaymentModule } from './payment.module';
 
 describe('PaymentModule', () => {
+  const saved = { ...process.env };
+  beforeEach(() => {
+    // The test setup defines fake gateway settings; these tests need to start without them.
+    Object.keys(process.env)
+      .filter((name) => name.startsWith('GATEWAY_'))
+      .forEach((name) => delete process.env[name]);
+  });
+  afterEach(() => {
+    process.env = { ...saved };
+  });
+
   const build = (values: Record<string, string>) =>
     Test.createTestingModule({
       imports: [

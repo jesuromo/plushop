@@ -2,6 +2,17 @@ import { ConfigService } from '@nestjs/config';
 import { loadGatewayConfig } from './gateway-config';
 
 describe('loadGatewayConfig', () => {
+  const saved = { ...process.env };
+  beforeEach(() => {
+    // The test setup defines fake gateway settings; these tests need to start without them.
+    Object.keys(process.env)
+      .filter((name) => name.startsWith('GATEWAY_'))
+      .forEach((name) => delete process.env[name]);
+  });
+  afterEach(() => {
+    process.env = { ...saved };
+  });
+
   const complete = {
     baseUrl: 'https://gateway.test/v1',
     publicKey: 'pub',
