@@ -1,3 +1,4 @@
+import { Logger } from '@nestjs/common';
 import { AxiosInstance, isAxiosError } from 'axios';
 import { createHash } from 'node:crypto';
 import {
@@ -16,6 +17,9 @@ export interface GatewayCredentials {
   /** Signs each charge so the gateway can tell the amount was not changed on the way. */
   integritySecret: string;
 }
+
+const logger = new Logger('PaymentGateway');
+const MAX_LOGGED_BODY = 1000;
 
 const STATUSES: Record<string, TransactionStatus> = {
   PENDING: 'PENDING',
@@ -103,12 +107,20 @@ function toPayment(body: GatewayResponse): Result<GatewayPayment, PaymentGateway
     : Result.err({ type: 'GATEWAY_UNAVAILABLE', reason: 'Unexpected response from the gateway' });
 }
 
-/** Only a summary is kept: an axios error carries the request headers, which include the private key. */
+/**
+ * The answer of the gateway is logged, so a wrong key or a bad request can be diagnosed. Nothing of the
+ * request is: an axios error carries its headers, which include the private key.
+ */
 function toGatewayError(cause: unknown): PaymentGatewayError {
   if (!isAxiosError<GatewayResponse>(cause)) {
+    logger.error('Unexpected failure calling the gateway');
     return { type: 'GATEWAY_UNAVAILABLE', reason: 'Unexpected failure calling the gateway' };
   }
   const status = cause.response?.status;
+  const body = JSON.stringify(cause.response?.data ?? null).slice(0, MAX_LOGGED_BODY);
+  logger.error(
+    `Gateway error ${cause.config?.method?.toUpperCase()} ${cause.config?.url}: ${status ?? cause.code} ${body}`,
+  );
   if (status !== undefined && status >= 400 && status < 500) {
     const type = cause.response?.data?.error?.type;
     return { type: 'GATEWAY_REJECTED', reason: typeof type === 'string' ? type : `HTTP ${status}` };

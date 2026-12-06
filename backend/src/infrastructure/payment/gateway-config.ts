@@ -1,3 +1,4 @@
+import { Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { GatewayCredentials } from './http-payment-gateway';
 
@@ -13,36 +14,56 @@ const ENV_NAMES: Record<keyof GatewayConfig, string> = {
 };
 const FIELDS = Object.keys(ENV_NAMES) as (keyof GatewayConfig)[];
 
+const logger = new Logger('GatewayConfig');
+
 /**
- * Local development: the four GATEWAY_* variables. Deployed: GATEWAY_CONFIG_PARAM names an encrypted
- * parameter holding the same four fields as JSON, so the keys are never in the repo, the state or the
- * function settings. Errors name the missing fields, never their values.
+ * Reads the GATEWAY_* variables, or the SSM parameter named by GATEWAY_CONFIG_PARAM (a JSON with the same
+ * four fields). Variables win. It never fails: missing settings are logged by name and left empty, so the
+ * gateway itself reports the error.
  */
 export async function loadGatewayConfig(
   config: ConfigService,
   readParameter: (name: string) => Promise<string>,
 ): Promise<GatewayConfig> {
-  const fromEnv = Object.fromEntries(FIELDS.map((field) => [field, config.get<string>(ENV_NAMES[field])]));
-  if (FIELDS.every((field) => fromEnv[field])) {
-    return fromEnv as unknown as GatewayConfig;
-  }
-
   const parameter = config.get<string>('GATEWAY_CONFIG_PARAM');
-  if (!parameter) {
-    throw new Error(
-      'The payment gateway is not configured: set the GATEWAY_* variables or GATEWAY_CONFIG_PARAM',
+  const stored = parameter ? await readStored(parameter, readParameter) : {};
+
+  const loaded = Object.fromEntries(
+    FIELDS.map((field) => {
+      const fromStored = stored[field];
+      return [
+        field,
+        config.get<string>(ENV_NAMES[field]) || (typeof fromStored === 'string' ? fromStored : ''),
+      ];
+    }),
+  ) as unknown as GatewayConfig;
+
+  const missing = FIELDS.filter((field) => !loaded[field]);
+  if (missing.length > 0) {
+    logger.warn(
+      `Payment gateway settings missing: ${missing.join(', ')}. Charges will fail until they are set.`,
     );
   }
+  return loaded;
+}
 
-  let stored: Record<string, unknown>;
+async function readStored(
+  parameter: string,
+  readParameter: (name: string) => Promise<string>,
+): Promise<Record<string, unknown>> {
+  let content: string;
   try {
-    stored = JSON.parse(await readParameter(parameter)) as Record<string, unknown>;
+    content = await readParameter(parameter);
+  } catch (error) {
+    logger.error(`The gateway parameter "${parameter}" could not be read: ${(error as Error).message}`);
+    return {};
+  }
+
+  try {
+    return JSON.parse(content) as Record<string, unknown>;
   } catch {
-    throw new Error(`The gateway parameter "${parameter}" could not be read as JSON`);
+    // The content is not logged: it may hold the keys.
+    logger.error(`The gateway parameter "${parameter}" is not valid JSON`);
+    return {};
   }
-  const missing = FIELDS.filter((field) => typeof stored[field] !== 'string' || !stored[field]);
-  if (missing.length > 0) {
-    throw new Error(`The gateway parameter "${parameter}" is missing: ${missing.join(', ')}`);
-  }
-  return Object.fromEntries(FIELDS.map((field) => [field, stored[field]])) as unknown as GatewayConfig;
 }

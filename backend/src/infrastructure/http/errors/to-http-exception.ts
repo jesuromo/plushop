@@ -1,10 +1,12 @@
 import {
+  BadGatewayException,
   BadRequestException,
   ConflictException,
   HttpException,
   InternalServerErrorException,
   Logger,
   NotFoundException,
+  UnprocessableEntityException,
 } from '@nestjs/common';
 import { ApiError } from './api-error';
 
@@ -32,8 +34,23 @@ export function toHttpException(error: ApiError): HttpException {
       return new ConflictException(`Only ${error.available} units are available`);
     case 'ORDER_NOT_PAYABLE':
       return new ConflictException('The order is already paid');
+    case 'ORDER_STATE_CHANGED':
+      return new ConflictException('The order was modified by another request, try again');
     case 'PAYMENT_IN_PROGRESS':
       return new ConflictException('The order already has a payment in progress');
+    case 'GATEWAY_REJECTED':
+      return new UnprocessableEntityException('The payment gateway refused the payment request');
+    case 'GATEWAY_UNAVAILABLE':
+      logger.error(`Payment gateway unavailable: ${error.reason}`);
+      return new BadGatewayException(
+        'The payment gateway did not answer, the payment may still be processing',
+      );
+    case 'TRANSACTION_NOT_FOUND':
+      return new NotFoundException(`Transaction "${error.transactionId}" was not found`);
+    case 'INVALID_TRANSACTION':
+    case 'TRANSACTION_ALREADY_FINALIZED':
+      logger.error(`Unexpected failure: ${JSON.stringify(error)}`);
+      return new InternalServerErrorException();
     case 'INVALID_PRODUCT':
       logger.error(`Invalid product: ${error.reason}`);
       return new InternalServerErrorException();

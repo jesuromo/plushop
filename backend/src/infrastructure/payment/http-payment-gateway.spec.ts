@@ -1,5 +1,6 @@
 import axios, { AxiosAdapter, AxiosResponse, InternalAxiosRequestConfig } from 'axios';
 import { createHash } from 'node:crypto';
+import { Logger } from '@nestjs/common';
 import { cop } from '../../../test/utils/money';
 import { unwrap, unwrapError } from '../../../test/utils/result';
 import { ChargeRequest } from '../../application/ports/out/payment-gateway';
@@ -38,6 +39,9 @@ describe('HttpPaymentGateway', () => {
     const http = axios.create({ baseURL: 'https://gateway.test/v1', adapter });
     return { received, gateway: new HttpPaymentGateway(http, credentials) };
   };
+
+  const logged = () => jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
+  afterEach(() => jest.restoreAllMocks());
 
   describe('charge', () => {
     it('gets fresh acceptance tokens and creates the transaction with a signed request', async () => {
@@ -78,6 +82,22 @@ describe('HttpPaymentGateway', () => {
         type: 'GATEWAY_REJECTED',
         reason: 'INPUT_VALIDATION_ERROR',
       });
+    });
+
+    it('logs what the gateway answered, but nothing of the request', async () => {
+      const error = logged();
+      const { gateway } = build(
+        { status: 200, data: merchant },
+        { status: 401, data: { error: { type: 'UNAUTHORIZED', reason: 'Invalid key' } } },
+      );
+
+      await gateway.charge(request);
+
+      const [message] = error.mock.calls[0] as [string];
+      expect(message).toContain('Gateway error POST /transactions: 401');
+      expect(message).toContain('Invalid key');
+      expect(message).not.toContain('prv_test');
+      expect(message).not.toContain('tok_1');
     });
 
     it('reports a refusal without a known type by its HTTP status', async () => {

@@ -4,6 +4,7 @@ import { APP_GUARD } from '@nestjs/core';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { CustomersModule } from './infrastructure/http/customer/customers.module';
 import { OrdersModule } from './infrastructure/http/order/orders.module';
+import { TransactionsModule } from './infrastructure/http/transaction/transactions.module';
 import { ProductsModule } from './infrastructure/http/product/products.module';
 
 @Module({
@@ -14,6 +15,7 @@ import { ProductsModule } from './infrastructure/http/product/products.module';
     ProductsModule,
     CustomersModule,
     OrdersModule,
+    TransactionsModule,
   ],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
 })

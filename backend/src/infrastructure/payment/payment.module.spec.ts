@@ -1,3 +1,4 @@
+import { Logger } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { Test } from '@nestjs/testing';
 import { PaymentGateway } from '../../application/ports/out/payment-gateway';
@@ -5,6 +6,18 @@ import { HttpPaymentGateway } from './http-payment-gateway';
 import { PaymentModule } from './payment.module';
 
 describe('PaymentModule', () => {
+  const saved = { ...process.env };
+  beforeEach(() => {
+    // The test setup defines fake gateway settings; these tests need to start without them.
+    Object.keys(process.env)
+      .filter((name) => name.startsWith('GATEWAY_'))
+      .forEach((name) => delete process.env[name]);
+  });
+  afterEach(() => {
+    process.env = { ...saved };
+    jest.restoreAllMocks();
+  });
+
   const build = (values: Record<string, string>) =>
     Test.createTestingModule({
       imports: [
@@ -24,7 +37,11 @@ describe('PaymentModule', () => {
     expect(module.get(PaymentGateway)).toBeInstanceOf(HttpPaymentGateway);
   });
 
-  it('stops the start-up when it is not configured', async () => {
-    await expect(build({})).rejects.toThrow('not configured');
+  it('still starts when it is not configured, so the gateway can report the error', async () => {
+    jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+
+    const module = await build({});
+
+    expect(module.get(PaymentGateway)).toBeInstanceOf(HttpPaymentGateway);
   });
 });
