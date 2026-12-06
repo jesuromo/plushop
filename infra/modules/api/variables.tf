@@ -22,3 +22,8 @@ variable "log_retention_days" {
   description = "CloudWatch log retention"
   type        = number
 }
+
+variable "gateway_parameter" {
+  description = "Name of the encrypted SSM parameter with the payment gateway settings (created by hand)"
+  type        = string
+}
