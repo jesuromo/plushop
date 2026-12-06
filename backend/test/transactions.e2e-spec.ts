@@ -1,4 +1,4 @@
-import { INestApplication } from '@nestjs/common';
+import { INestApplication, Logger } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { App } from 'supertest/types';
@@ -141,11 +141,46 @@ describe('Transactions API', () => {
     await read('/transactions/not-a-uuid').expect(400);
   });
 
+  it('logs the payment events, never the card token', async () => {
+    const log = jest.spyOn(Logger.prototype, 'log').mockImplementation(() => undefined);
+    const id = addOrder('18');
+    const created = await pay(id, { cardToken: 'tok_secret_999' }).expect(201);
+    const transactionId = (created.body as { id: string }).id;
+    gateway.chargeReply = Result.ok({ gatewayTransactionId: 'gw-1', status: 'APPROVED', data: {} });
+    await read(`/transactions/${transactionId}`).expect(200);
+
+    const lines = log.mock.calls.map(([message]) => String(message));
+    expect(lines).toContain(
+      `Payment attempt started: transaction ${transactionId}, order ${id}, status PENDING`,
+    );
+    expect(lines).toContain(
+      `Payment attempt finished: transaction ${transactionId}, order ${id}, status APPROVED`,
+    );
+    expect(lines.join('\n')).not.toContain('tok_secret_999');
+    log.mockRestore();
+  });
+
+  it('logs the client errors with the request, without the values that were sent', async () => {
+    const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+
+    await pay(addOrder('19'), { cardToken: 'bad token!' }).expect(400);
+    await read('/transactions/3f6c0f1e-8f4e-4b0e-9a57-6f1f4d2b7c99').expect(404);
+
+    const lines = warn.mock.calls.map(([message]) => String(message));
+    expect(lines.some((line) => /^POST \/orders\/.+\/transactions 400: .*cardToken/.test(line))).toBe(true);
+    expect(lines).toContain(
+      'GET /transactions/3f6c0f1e-8f4e-4b0e-9a57-6f1f4d2b7c99 404: Transaction "3f6c0f1e-8f4e-4b0e-9a57-6f1f4d2b7c99" was not found',
+    );
+    expect(lines.join('\n')).not.toContain('bad token!');
+    warn.mockRestore();
+  });
+
   it('hides what the gateway said when it refuses or does not answer', async () => {
     gateway.chargeReply = Result.err({ type: 'GATEWAY_REJECTED', reason: 'secret detail' });
     const refused = await pay(addOrder('16')).expect(422);
     expect(refused.text).not.toContain('secret detail');
 
+    jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
     gateway.chargeReply = Result.err({ type: 'GATEWAY_UNAVAILABLE', reason: 'secret detail' });
     const unavailable = await pay(addOrder('17')).expect(502);
     expect(unavailable.text).not.toContain('secret detail');

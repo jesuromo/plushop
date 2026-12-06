@@ -29,21 +29,8 @@ Jest 29 with jsdom and `@vue/test-utils` (the Vue packages for Jest need version
 
 Static site in S3 behind CloudFront (HTTPS and security headers): https://d3onlj2r80st36.cloudfront.net
 
-The infrastructure is created once with OpenTofu ([`infra/README.md`](../infra/README.md#frontend)). To publish a
-new version, from the repository root and with an AWS session open:
-
-```bash
-VITE_API_URL=$(tofu -chdir=infra output -raw api_url) npm --prefix frontend run build
-aws s3 sync frontend/dist s3://$(tofu -chdir=infra output -raw frontend_bucket) --delete
-aws cloudfront create-invalidation --paths "/*" \
-  --distribution-id $(tofu -chdir=infra output -raw frontend_distribution_id)
-```
-
-- The `VITE_*` values are written into the bundle at build time, so they must never include a private key: the
-  gateway public key is meant for browsers. `VITE_GATEWAY_URL` and `VITE_GATEWAY_PUBLIC_KEY` come from `frontend/.env`.
-- `VITE_API_URL` on the command line wins over `frontend/.env`, so the local value does not need to change.
-- The deployed API only allows the origin of this site. To use it from `http://localhost:5173`, apply the
-  infrastructure with `-var cors_origin=http://localhost:5173`.
+The infrastructure, the commands to publish a new version and the notes about the `VITE_*` values and the API
+`cors_origin` are in [`infra/README.md`](../infra/README.md#frontend).
 
 ## How it works
 
@@ -63,4 +50,5 @@ The whole flow is one Vuex store (`src/store/`) with four steps: `products`, `ch
   token is sent to our API. The card and the token are never saved in the browser storage.
 - The progress (step, selection, delivery data, order and payment) is kept in `localStorage`, so a refresh
   resumes where the user was, including a payment that is still being processed.
-- Known gap: a refresh while the payment request is still waiting for its response is not recovered yet.
+- Known gap: a refresh while the payment request is still waiting for its response is not recovered yet (see
+  [Future improvements](../README.md#future-improvements)).

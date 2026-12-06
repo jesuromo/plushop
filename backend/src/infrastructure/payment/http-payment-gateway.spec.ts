@@ -72,6 +72,28 @@ describe('HttpPaymentGateway', () => {
       });
     });
 
+    it('logs the parameters of the charge and the answer, never the token, the email or the signature', async () => {
+      const info = jest.spyOn(Logger.prototype, 'log').mockImplementation(() => undefined);
+      const { gateway } = build(
+        { status: 200, data: merchant },
+        {
+          status: 201,
+          data: { data: { id: 'gw-1', status: 'PENDING', payment_method: { token: 'tok_1' } } },
+        },
+      );
+
+      unwrap(await gateway.charge(request));
+
+      expect(info).toHaveBeenCalledTimes(1);
+      const line = String(info.mock.calls[0][0]);
+      expect(line).toContain('reference tx-1');
+      expect(line).toContain('amount 9800000 COP');
+      expect(line).toContain('id gw-1, status PENDING');
+      ['tok_1', 'ana@example.com', 'prv_test', 'secret', 'acc'].forEach((secret) => {
+        expect(line).not.toContain(secret);
+      });
+    });
+
     it('reports a request refused by the gateway without exposing its details', async () => {
       const { gateway } = build(
         { status: 200, data: merchant },
@@ -121,6 +143,15 @@ describe('HttpPaymentGateway', () => {
   });
 
   describe('findPayment', () => {
+    it('logs the id and the status of the payment it reads', async () => {
+      const info = jest.spyOn(Logger.prototype, 'log').mockImplementation(() => undefined);
+      const { gateway } = build({ status: 200, data: { data: { id: 'gw-1', status: 'APPROVED' } } });
+
+      unwrap(await gateway.findPayment('gw-1'));
+
+      expect(info).toHaveBeenCalledWith('Payment read: gateway id gw-1, status APPROVED');
+    });
+
     it.each([
       ['PENDING', 'PENDING'],
       ['APPROVED', 'APPROVED'],

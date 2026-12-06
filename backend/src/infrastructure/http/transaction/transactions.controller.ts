@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Post } from '@nestjs/common';
+import { Body, Controller, Get, Logger, Param, Post } from '@nestjs/common';
 import {
   ApiBadGatewayResponse,
   ApiBadRequestResponse,
@@ -20,6 +20,8 @@ import { TransactionResponse } from './transaction.response';
 @ApiTags('transactions')
 @Controller()
 export class TransactionsController {
+  private readonly logger = new Logger(TransactionsController.name);
+
   constructor(
     private readonly createTransaction: CreateTransactionPort,
     private readonly getTransaction: GetTransactionPort,
@@ -39,7 +41,11 @@ export class TransactionsController {
     return (
       await this.createTransaction.execute({ orderId, cardToken, installments: installments ?? 1 })
     ).match(
-      (transaction) => TransactionResponse.from(transaction),
+      (transaction) => {
+        const { id, status } = transaction.properties;
+        this.logger.log(`Payment attempt started: transaction ${id}, order ${orderId}, status ${status}`);
+        return TransactionResponse.from(transaction);
+      },
       (error) => {
         throw toHttpException(error);
       },
@@ -56,7 +62,13 @@ export class TransactionsController {
   @ApiBadGatewayResponse({ description: 'The gateway did not answer' })
   async findOne(@Param() { transactionId }: TransactionIdParams): Promise<TransactionResponse> {
     return (await this.getTransaction.execute(transactionId)).match(
-      (transaction) => TransactionResponse.from(transaction),
+      (transaction) => {
+        const { id, orderId, status } = transaction.properties;
+        if (status !== 'PENDING') {
+          this.logger.log(`Payment attempt finished: transaction ${id}, order ${orderId}, status ${status}`);
+        }
+        return TransactionResponse.from(transaction);
+      },
       (error) => {
         throw toHttpException(error);
       },

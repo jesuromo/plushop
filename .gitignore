@@ -26,6 +26,5 @@ crash.log
 # OS / editors
 .DS_Store
 .idea/
-.vscode/*
-!.vscode/extensions.json
+.vscode/
 *.log

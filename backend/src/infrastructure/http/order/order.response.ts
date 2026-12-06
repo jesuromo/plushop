@@ -27,7 +27,7 @@ export class PricingResponse {
   total: MoneyResponse;
 }
 
-export class DeliveryResponse {
+export class OrderDeliveryResponse {
   @ApiProperty({ example: 'Calle 1 # 2-3' })
   address: string;
 
@@ -57,8 +57,8 @@ export class OrderResponse {
   @ApiProperty({ type: PricingResponse })
   pricing: PricingResponse;
 
-  @ApiProperty({ type: DeliveryResponse })
-  delivery: DeliveryResponse;
+  @ApiProperty({ type: OrderDeliveryResponse })
+  delivery: OrderDeliveryResponse;
 
   @ApiPropertyOptional({ description: 'The latest payment attempt, whatever its outcome' })
   lastTransactionId?: string;

@@ -65,14 +65,28 @@ export class HttpPaymentGateway implements PaymentGateway {
           },
           { headers: { Authorization: `Bearer ${this.credentials.privateKey}` } },
         ),
-      ).andThen(toPayment),
+      )
+        .andThen(toPayment)
+        .map((payment) => {
+          // Only what is needed to follow a payment: never the token, the email or the signature.
+          logger.log(
+            `Charge sent: reference ${request.reference}, amount ${request.amount.amountInCents} ${request.amount.currency}, ` +
+              `installments ${request.installments}. Gateway answered: id ${payment.gatewayTransactionId}, status ${payment.status}`,
+          );
+          return payment;
+        }),
     );
   }
 
   findPayment(gatewayTransactionId: string): AsyncResult<GatewayPayment, PaymentGatewayError> {
     return this.call<GatewayResponse>(() =>
       this.http.get<GatewayResponse>(`/transactions/${encodeURIComponent(gatewayTransactionId)}`),
-    ).andThen(toPayment);
+    )
+      .andThen(toPayment)
+      .map((payment) => {
+        logger.log(`Payment read: gateway id ${gatewayTransactionId}, status ${payment.status}`);
+        return payment;
+      });
   }
 
   /** The terms the buyer accepts. Each token can be used once, so they are requested for every charge. */
