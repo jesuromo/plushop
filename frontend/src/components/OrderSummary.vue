@@ -1,6 +1,6 @@
 <script setup>
 import { useStore } from 'vuex';
-import { formatMoney } from '../card';
+import { formatMoney } from '../utils/format';
 
 const store = useStore();
 const nameOf = (productId) => store.state.products.find((product) => product.id === productId)?.name ?? productId;

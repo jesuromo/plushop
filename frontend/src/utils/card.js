@@ -32,18 +32,3 @@ export function isValidExpiry(expiry) {
   const now = new Date();
   return month >= 1 && month <= 12 && (year > now.getFullYear() || (year === now.getFullYear() && month >= now.getMonth() + 1));
 }
-
-export const formatCardNumber = (value) =>
-  value
-    .replace(/\D/g, '')
-    .slice(0, 19)
-    .replace(/(.{4})/g, '$1 ')
-    .trim();
-
-export function formatExpiry(value) {
-  const digits = value.replace(/\D/g, '').slice(0, 4);
-  return digits.length > 2 ? `${digits.slice(0, 2)}/${digits.slice(2)}` : digits;
-}
-
-export const formatMoney = ({ amountInCents, currency }) =>
-  new Intl.NumberFormat('es-CO', { style: 'currency', currency, maximumFractionDigits: 0 }).format(amountInCents / 100);

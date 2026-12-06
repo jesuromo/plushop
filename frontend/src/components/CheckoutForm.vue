@@ -1,7 +1,9 @@
 <script setup>
 import { computed, reactive, ref } from 'vue';
 import { useStore } from 'vuex';
-import { detectBrand, formatCardNumber, formatExpiry, isValidCardNumber, isValidExpiry } from '../card';
+import { detectBrand } from '../utils/card';
+import { formatCardNumber, formatExpiry } from '../utils/format';
+import { validateCheckout } from '../utils/validation';
 
 const store = useStore();
 
@@ -17,19 +19,8 @@ const onNumber = (event) => (card.number = formatCardNumber(event.target.value))
 const onExpiry = (event) => (card.expiry = formatExpiry(event.target.value));
 
 function validate() {
-  const found = {};
-  if (!isValidCardNumber(card.number)) found.number = 'Enter a valid card number';
-  else if (!brand.value) found.number = 'Only Visa and MasterCard are accepted';
-  if (!isValidExpiry(card.expiry)) found.expiry = 'Use MM/YY, not expired';
-  if (!/^\d{3}$/.test(card.cvc)) found.cvc = '3 digits';
-  if (!card.holder.trim()) found.holder = 'Required';
-  if (!form.name.trim()) found.name = 'Required';
-  if (!/^\S+@\S+\.\S+$/.test(form.email)) found.email = 'Enter a valid email';
-  if (!/^\+?\d{7,15}$/.test(form.phone)) found.phone = '7 to 15 digits';
-  if (!form.address.trim()) found.address = 'Required';
-  if (!form.city.trim()) found.city = 'Required';
-  errors.value = found;
-  return Object.keys(found).length === 0;
+  errors.value = validateCheckout(card, form);
+  return Object.keys(errors.value).length === 0;
 }
 
 const submit = () => {

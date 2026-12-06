@@ -1,7 +1,7 @@
 <script setup>
 import { computed } from 'vue';
 import { useStore } from 'vuex';
-import { formatMoney } from '../card';
+import { formatMoney } from '../utils/format';
 
 const store = useStore();
 const transaction = computed(() => store.state.transaction);
