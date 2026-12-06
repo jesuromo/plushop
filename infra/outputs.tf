@@ -1,1 +1,4 @@
-# Outputs (frontend URL, API URL, bucket name, distribution id) are added with each resource.
+output "products_table" {
+  description = "DynamoDB table with the product catalog"
+  value       = aws_dynamodb_table.products.name
+}

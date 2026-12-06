@@ -37,6 +37,7 @@ _TBD_
 ```bash
 npm run install:all
 cp backend/.env.example backend/.env   # fill in sandbox keys
+npm --prefix backend run seed          # loads the dummy products
 npm --prefix backend run start:dev
 npm --prefix frontend run dev
 ```
