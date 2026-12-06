@@ -14,5 +14,6 @@ import { OrdersController } from './orders.controller';
     { provide: CreateOrderPort, useClass: CreateOrderUseCase },
     { provide: GetOrderPort, useClass: GetOrderUseCase },
   ],
+  exports: [GetOrderPort],
 })
 export class OrdersModule {}

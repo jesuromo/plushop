@@ -1,4 +1,4 @@
-# 🧸 Plushop
+# Plushop 🧸
 
 Plush toy store with a 5-step credit card checkout, built as a monorepo.
 
@@ -20,17 +20,28 @@ Product page → Card / Delivery info → Summary → Final status → Product p
 Browser ──HTTPS──> CloudFront ──> S3 (Vue SPA)
    └─────HTTPS──> API Gateway (HTTP API) ──> Lambda (NestJS) ──> DynamoDB
                                                  └──> Payment gateway (sandbox)
-EventBridge Scheduler ──> Lambda (reconciliation of PENDING transactions)
+EventBridge Scheduler ──> Lambda (reconciliation of PENDING transactions, planned)
 ```
 
 ## Live URLs
 
 - Frontend: _TBD_
-- API / Swagger: _TBD_
+- API: https://94yet0krg4.execute-api.us-east-1.amazonaws.com
+- Swagger (API documentation): https://94yet0krg4.execute-api.us-east-1.amazonaws.com/docs
 
 ## Data model
 
-_TBD_
+Four DynamoDB tables, one per entity, all accessed by primary key:
+
+| Table                | Holds                                                                                   |
+| -------------------- | --------------------------------------------------------------------------------------- |
+| `plushop-products`   | Catalog and stock.                                                                      |
+| `plushop-customers`  | Name, email and phone of the buyer.                                                     |
+| `plushop-orders`     | Items with the price paid, fees, delivery data, order status and the last payment attempt. |
+| `plushop-transactions` | One payment attempt each, with the gateway id and the last gateway answer.            |
+
+The full design (attributes, keys, state machines, atomic writes and the reasoning behind them) is in
+[`backend/README.md`](backend/README.md#data-model).
 
 ## Running locally
 
@@ -44,11 +55,24 @@ npm --prefix frontend run dev
 
 The API listens on `http://localhost:3000`, with its Swagger documentation at `http://localhost:3000/docs`.
 
-| Endpoint                   | Description          |
-| -------------------------- | -------------------- |
-| `GET /products`            | Lists the catalog    |
-| `GET /products/:productId` | Returns one product  |
+| Endpoint                                | Description                                              |
+| --------------------------------------- | -------------------------------------------------------- |
+| `GET /products`                         | Lists the catalog                                        |
+| `GET /products/:productId`              | Returns one product                                      |
+| `POST /customers`                       | Creates a customer                                       |
+| `POST /orders`                          | Creates an order and returns its price breakdown         |
+| `GET /orders/:orderId`                  | Returns an order                                         |
+| `GET /deliveries/:orderId`              | Returns the delivery of an order                         |
+| `POST /orders/:orderId/transactions`    | Starts a payment attempt with a card token               |
+| `GET /transactions/:transactionId`      | Returns the status of a payment attempt                  |
+
+Details, errors and the payment flow: [`backend/README.md`](backend/README.md).
 
 ## Test coverage
 
-_TBD_
+Jest, with a minimum of 80% enforced. Run with `npm --prefix backend run test:cov`.
+
+| Package    | Tests | Statements | Branches | Functions | Lines  |
+| ---------- | ----- | ---------- | -------- | --------- | ------ |
+| `backend/` | 231   | 99.78%     | 86.61%   | 99.28%    | 99.88% |
+| `frontend/`| _TBD_ | _TBD_      | _TBD_    | _TBD_     | _TBD_  |
