@@ -1,3 +1,6 @@
+// Keeps only the digits, up to a maximum length.
+export const keepDigits = (value, maxLength) => value.replace(/\D/g, '').slice(0, maxLength);
+
 export const formatCardNumber = (value) =>
   value
     .replace(/\D/g, '')

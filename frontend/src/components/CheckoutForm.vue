@@ -2,7 +2,7 @@
 import { computed, reactive, ref } from 'vue';
 import { useStore } from 'vuex';
 import { detectBrand } from '../utils/card';
-import { formatCardNumber, formatExpiry } from '../utils/format';
+import { formatCardNumber, formatExpiry, keepDigits } from '../utils/format';
 import { validateCheckout } from '../utils/validation';
 
 const store = useStore();
@@ -15,8 +15,11 @@ const errors = ref({});
 const brand = computed(() => detectBrand(card.number));
 const product = computed(() => store.getters.selectedProduct);
 
-const onNumber = (event) => (card.number = formatCardNumber(event.target.value));
-const onExpiry = (event) => (card.expiry = formatExpiry(event.target.value));
+// The typed value is also written back to the input, otherwise a rejected character would stay on screen.
+const onNumber = (event) => (event.target.value = card.number = formatCardNumber(event.target.value));
+const onExpiry = (event) => (event.target.value = card.expiry = formatExpiry(event.target.value));
+const onCvc = (event) => (event.target.value = card.cvc = keepDigits(event.target.value, 3));
+const onPhone = (event) => (event.target.value = form.phone = keepDigits(event.target.value, 10));
 
 function validate() {
   errors.value = validateCheckout(card, form);
@@ -29,7 +32,7 @@ const submit = () => {
 </script>
 
 <template>
-  <form class="panel" novalidate @submit.prevent="submit">
+  <form novalidate @submit.prevent="submit">
     <h2>Payment and delivery</h2>
     <p v-if="product" class="muted">{{ store.state.selection.quantity }} x {{ product.name }}</p>
 
@@ -50,7 +53,7 @@ const submit = () => {
       </label>
       <label>
         CVC
-        <input v-model="card.cvc" inputmode="numeric" maxlength="3" autocomplete="cc-csc" placeholder="123" />
+        <input :value="card.cvc" inputmode="numeric" autocomplete="cc-csc" placeholder="123" @input="onCvc" />
         <small v-if="errors.cvc" class="error">{{ errors.cvc }}</small>
       </label>
     </div>
@@ -74,7 +77,7 @@ const submit = () => {
       </label>
       <label>
         Phone
-        <input v-model="form.phone" type="tel" autocomplete="tel" />
+        <input :value="form.phone" type="tel" inputmode="numeric" autocomplete="tel" @input="onPhone" />
         <small v-if="errors.phone" class="error">{{ errors.phone }}</small>
       </label>
     </div>
