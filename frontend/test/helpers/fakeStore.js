@@ -32,6 +32,6 @@ export function fakeStore(state = {}) {
 export const money = (amountInCents) => ({ amountInCents, currency: 'COP' });
 
 export const products = [
-  { id: 'p1', name: 'Dragon', description: 'Green', price: money(11200000), stock: 3 },
+  { id: 'p1', name: 'Dragon', description: 'Green', price: money(11200000), stock: 3, imageUrl: 'https://img.test/dragon.jpg' },
   { id: 'p2', name: 'Panda', description: 'Round', price: money(9900000), stock: 0 },
 ];

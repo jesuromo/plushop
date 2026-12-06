@@ -20,6 +20,19 @@ describe('ProductList', () => {
     expect(wrapper.text()).toContain('Out of stock');
   });
 
+  it('shows the image of the product, or its initial when it has none or it fails to load', async () => {
+    const { wrapper } = render({ products });
+    const images = wrapper.findAll('.image');
+    expect(images[0].find('img').attributes('src')).toBe('https://img.test/dragon.jpg');
+    expect(images[0].find('img').attributes('alt')).toBe('Dragon');
+    expect(images[1].find('img').exists()).toBe(false);
+    expect(images[1].text()).toBe('P');
+
+    await images[0].find('img').trigger('error');
+    expect(images[0].find('img').exists()).toBe(false);
+    expect(images[0].text()).toBe('D');
+  });
+
   it('disables the button of a product without stock', () => {
     const { wrapper } = render({ products });
     const buttons = wrapper.findAll('button');
