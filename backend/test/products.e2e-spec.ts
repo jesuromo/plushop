@@ -73,6 +73,9 @@ describe('Products API', () => {
     expect(Object.keys((response.body as { paths: object }).paths)).toEqual([
       '/products',
       '/products/{productId}',
+      '/customers',
+      '/orders',
+      '/orders/{orderId}',
     ]);
   });
 });
