@@ -1,0 +1,12 @@
+/* Header with the steps, and the page container. */
+.header { background: white; border-bottom: 1px solid var(--line); padding: 0.75rem 1rem; }
+.header h1 { margin: 0 0 0.5rem; color: var(--accent); font-size: 1.4rem; }
+.steps { display: flex; gap: 0.5rem; margin: 0; padding: 0; list-style: none; font-size: 0.8rem; flex-wrap: wrap; }
+.steps li { padding: 0.2rem 0.6rem; border-radius: 1rem; background: #eee; color: #777; }
+.steps .done { background: #e4dcf5; color: var(--accent); }
+.steps .active { background: var(--accent); color: white; }
+
+.main { max-width: 960px; margin: 0 auto; padding: 1rem; }
+.card, .panel { background: white; border: 1px solid var(--line); border-radius: 0.75rem; padding: 1rem; }
+.panel { max-width: 520px; margin: 0 auto; }
+.panel.center { text-align: center; }

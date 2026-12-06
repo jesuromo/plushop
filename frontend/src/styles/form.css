@@ -1,0 +1,25 @@
+label { display: block; margin: 0.6rem 0; font-size: 0.9rem; }
+input {
+  display: block; width: 100%; margin-top: 0.2rem; padding: 0.55rem;
+  border: 1px solid var(--line); border-radius: 0.4rem; font-size: 1rem;
+}
+.row { display: grid; gap: 0.75rem; grid-template-columns: 1fr 1fr; }
+.with-badge { position: relative; display: block; }
+.badge {
+  position: absolute; right: 0.5rem; top: 50%; transform: translateY(-40%);
+  padding: 0.1rem 0.4rem; border-radius: 0.3rem; font-size: 0.7rem; font-weight: bold; color: white;
+}
+.badge.visa { background: #1a4fa0; }
+.badge.mastercard { background: #d9531e; }
+
+button {
+  padding: 0.65rem 1rem; border: 0; border-radius: 0.4rem; background: var(--accent);
+  color: white; font-size: 1rem; cursor: pointer;
+}
+button:disabled { opacity: 0.5; cursor: not-allowed; }
+button.secondary { background: #e4dcf5; color: var(--accent); }
+.actions { display: flex; justify-content: space-between; gap: 0.75rem; margin-top: 1rem; }
+
+@media (max-width: 480px) {
+  .row { grid-template-columns: 1fr; }
+}

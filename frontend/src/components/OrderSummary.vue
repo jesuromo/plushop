@@ -1,13 +1,13 @@
 <script setup>
 import { useStore } from 'vuex';
-import { formatMoney } from '../card';
+import { formatMoney } from '../utils/format';
 
 const store = useStore();
 const nameOf = (productId) => store.state.products.find((product) => product.id === productId)?.name ?? productId;
 </script>
 
 <template>
-  <section class="panel">
+  <div>
     <h2>Summary</h2>
 
     <ul class="lines">
@@ -38,5 +38,5 @@ const nameOf = (productId) => store.state.products.find((product) => product.id 
         {{ store.state.loading ? 'Paying...' : 'Pay now' }}
       </button>
     </div>
-  </section>
+  </div>
 </template>

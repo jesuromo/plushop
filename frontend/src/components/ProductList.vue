@@ -1,7 +1,7 @@
 <script setup>
 import { reactive } from 'vue';
 import { useStore } from 'vuex';
-import { formatMoney } from '../card';
+import { formatMoney } from '../utils/format';
 
 const store = useStore();
 const quantities = reactive({});

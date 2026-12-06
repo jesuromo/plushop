@@ -1,0 +1,9 @@
+.lines { list-style: none; padding: 0; }
+.lines li { display: flex; justify-content: space-between; padding: 0.4rem 0; border-bottom: 1px solid var(--line); }
+.totals div { display: flex; justify-content: space-between; padding: 0.25rem 0; }
+.totals dt, .totals dd { margin: 0; }
+.totals .total { font-weight: bold; font-size: 1.15rem; border-top: 1px solid var(--line); margin-top: 0.4rem; padding-top: 0.5rem; }
+
+/* In the bottom sheet the content fills the height and the buttons stay at the bottom. */
+.summary { display: flex; flex-direction: column; flex: 1; }
+.summary .actions { margin-top: auto; padding-top: 1rem; }

@@ -1,0 +1,9 @@
+.grid { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
+.image {
+  height: 120px; display: grid; place-items: center; border-radius: 0.5rem;
+  background: #e4dcf5; color: var(--accent); font-size: 3rem; font-weight: bold;
+}
+.price { font-weight: bold; font-size: 1.1rem; }
+.stock { color: var(--ok); font-size: 0.85rem; }
+.stock.out { color: var(--bad); }
+.card button { width: 100%; margin-top: 0.5rem; }
