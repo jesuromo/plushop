@@ -70,9 +70,9 @@ Details, errors and the payment flow: [`backend/README.md`](backend/README.md).
 
 ## Test coverage
 
-Jest, with a minimum of 80% enforced. Run with `npm --prefix backend run test:cov`.
+Jest, with a minimum of 80% enforced. Run with `npm --prefix backend run test:cov` and `npm --prefix frontend run test:cov`. The pull requests run them with GitHub Actions: each package only when its folder changes.
 
 | Package    | Tests | Statements | Branches | Functions | Lines  |
 | ---------- | ----- | ---------- | -------- | --------- | ------ |
 | `backend/` | 231   | 99.78%     | 86.61%   | 99.28%    | 99.88% |
-| `frontend/`| _TBD_ | _TBD_      | _TBD_    | _TBD_     | _TBD_  |
+| `frontend/`| 88    | 99.60%     | 98.96%   | 98.52%    | 99.54% |
