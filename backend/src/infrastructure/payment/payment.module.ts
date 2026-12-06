@@ -13,7 +13,6 @@ const GATEWAY_TIMEOUT_MS = 10_000;
     {
       provide: PaymentGateway,
       inject: [ConfigService],
-      // Nest waits for it, so a missing configuration stops the start-up.
       useFactory: async (config: ConfigService) => {
         const { baseUrl, ...credentials } = await loadGatewayConfig(config, readSsmParameter);
         return new HttpPaymentGateway(

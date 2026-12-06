@@ -1,3 +1,4 @@
+import { Logger } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { Test } from '@nestjs/testing';
 import { PaymentGateway } from '../../application/ports/out/payment-gateway';
@@ -14,6 +15,7 @@ describe('PaymentModule', () => {
   });
   afterEach(() => {
     process.env = { ...saved };
+    jest.restoreAllMocks();
   });
 
   const build = (values: Record<string, string>) =>
@@ -35,7 +37,11 @@ describe('PaymentModule', () => {
     expect(module.get(PaymentGateway)).toBeInstanceOf(HttpPaymentGateway);
   });
 
-  it('stops the start-up when it is not configured', async () => {
-    await expect(build({})).rejects.toThrow('not configured');
+  it('still starts when it is not configured, so the gateway can report the error', async () => {
+    jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+
+    const module = await build({});
+
+    expect(module.get(PaymentGateway)).toBeInstanceOf(HttpPaymentGateway);
   });
 });
