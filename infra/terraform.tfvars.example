@@ -1,0 +1,3 @@
+# Copy to terraform.tfvars (ignored by git) and set the real value.
+# Origin of the payment gateway: scheme and host. A wildcard at the start of the host is allowed.
+gateway_origin = "https://*.gateway.example.com"

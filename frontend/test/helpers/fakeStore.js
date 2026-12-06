@@ -1,0 +1,37 @@
+import { createStore } from 'vuex';
+
+export function fakeStore(state = {}) {
+  const actions = {};
+  ['loadProducts', 'startCheckout', 'backToCheckout', 'submitCheckout', 'pay', 'watchTransaction', 'resume', 'finish'].forEach(
+    (name) => (actions[name] = jest.fn()),
+  );
+  const mutations = { reset: jest.fn() };
+  const store = createStore({
+    state: () => ({
+      step: 'products',
+      selection: null,
+      form: { name: '', email: '', phone: '', address: '', city: '' },
+      order: null,
+      transaction: null,
+      products: [],
+      loading: false,
+      error: null,
+      cardToken: null,
+      stillProcessing: false,
+      ...state,
+    }),
+    getters: {
+      selectedProduct: (current) => current.products.find((product) => product.id === current.selection?.productId),
+    },
+    mutations,
+    actions,
+  });
+  return { store, actions, mutations };
+}
+
+export const money = (amountInCents) => ({ amountInCents, currency: 'COP' });
+
+export const products = [
+  { id: 'p1', name: 'Dragon', description: 'Green', price: money(11200000), stock: 3 },
+  { id: 'p2', name: 'Panda', description: 'Round', price: money(9900000), stock: 0 },
+];

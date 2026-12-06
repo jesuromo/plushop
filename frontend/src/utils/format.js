@@ -1,6 +1,11 @@
 // Keeps only the digits, up to a maximum length.
 export const keepDigits = (value, maxLength) => value.replace(/\D/g, '').slice(0, maxLength);
 
+export const formatPhone = (digits) =>
+  digits.replace(/^(\d{1,3})(\d{1,3})?(\d+)?$/, (_, first, second, third) =>
+    [first, second, third].filter(Boolean).join(' '),
+  );
+
 export const formatCardNumber = (value) =>
   value
     .replace(/\D/g, '')
