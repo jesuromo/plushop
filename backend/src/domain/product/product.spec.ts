@@ -17,7 +17,7 @@ describe('Product', () => {
   it('creates a product with valid data', () => {
     const product = bear();
 
-    expect(product).toMatchObject({
+    expect(product.properties).toMatchObject({
       id: props.id,
       name: props.name,
       description: props.description,

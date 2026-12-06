@@ -12,6 +12,8 @@ export class ProductInMemoryRepository implements ProductRepository {
   }
 
   findById(productId: string): AsyncResult<Product | null, PersistenceError> {
-    return AsyncResult.from(Result.ok(this.products.find((product) => product.id === productId) ?? null));
+    return AsyncResult.from(
+      Result.ok(this.products.find((product) => product.properties.id === productId) ?? null),
+    );
   }
 }

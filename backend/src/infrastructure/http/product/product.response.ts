@@ -29,13 +29,14 @@ export class ProductResponse {
   imageUrl: string;
 
   static from(product: Product): ProductResponse {
+    const { id, name, description, price, stock, imageUrl } = product.properties;
     return {
-      id: product.id,
-      name: product.name,
-      description: product.description,
-      price: { amountInCents: product.price.amountInCents, currency: product.price.currency },
-      stock: product.stock,
-      imageUrl: product.imageUrl,
+      id,
+      name,
+      description,
+      price: { amountInCents: price.amountInCents, currency: price.currency },
+      stock,
+      imageUrl,
     };
   }
 }

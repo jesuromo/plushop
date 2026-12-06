@@ -1,6 +1,6 @@
 import { Money, MoneyError } from '../../shared/money';
 import { Result } from '../../shared/result';
-import { TransactionItem } from '../transaction/transaction-item';
+import { OrderItem } from '../order/order-item';
 
 export interface Fees {
   serviceFee: Money;
@@ -26,13 +26,13 @@ export class Pricing {
   }
 
   /** The products add up line by line; the fees are charged once per purchase. */
-  static calculate(items: readonly TransactionItem[], fees: Fees): Result<Pricing, PricingError> {
+  static calculate(items: readonly OrderItem[], fees: Fees): Result<Pricing, PricingError> {
     const [first, ...others] = items;
     if (!first) {
       return Result.err({ type: 'NO_ITEMS' });
     }
 
-    const lineAmount = (item: TransactionItem) => item.unitPrice.multiply(item.quantity);
+    const lineAmount = (item: OrderItem) => item.unitPrice.multiply(item.quantity);
     const basePrice = others.reduce(
       (sum, item) => sum.andThen((subtotal) => lineAmount(item).andThen((line) => subtotal.add(line))),
       lineAmount(first),

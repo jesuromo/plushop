@@ -33,9 +33,9 @@ async function seed(): Promise<void> {
 
   for (const product of products) {
     (await repository.save(product)).match(
-      () => logger.log(`Saved ${product.id}`),
+      () => logger.log(`Saved ${product.properties.id}`),
       (error) => {
-        throw new Error(`Could not save ${product.id}`, { cause: error.cause });
+        throw new Error(`Could not save ${product.properties.id}`, { cause: error.cause });
       },
     );
   }

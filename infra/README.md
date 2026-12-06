@@ -83,4 +83,3 @@ The state bucket is kept. To remove it, empty it first (it is versioned).
 ## Notes
 
 - Set `cors_origin` to the frontend origin once it exists (it defaults to `http://localhost:5173`).
-- The `moved` block in `main.tf` keeps the existing products table when it moved into the `database` module. It can be removed after the first apply.

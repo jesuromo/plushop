@@ -24,6 +24,17 @@ describe('Result', () => {
     expect(mapper).not.toHaveBeenCalled();
   });
 
+  it('combines a list of successes into a single success', () => {
+    expect(Result.all([Result.ok(1), Result.ok(2)])).toEqual(Result.ok([1, 2]));
+    expect(Result.all([])).toEqual(Result.ok([]));
+  });
+
+  it('combines a list into the first failure', () => {
+    const results = [Result.ok(1), Result.err('first'), Result.err('second')];
+
+    expect(Result.all(results)).toEqual(Result.err('first'));
+  });
+
   it('matches each outcome with its handler', () => {
     const describeResult = (result: Result<number, string>) =>
       result.match(

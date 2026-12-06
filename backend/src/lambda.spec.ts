@@ -17,10 +17,6 @@ const apiGatewayEvent = (path: string, sourceIp = '203.0.113.7') =>
 const invoke = (path: string, sourceIp?: string) => handler(apiGatewayEvent(path, sourceIp), {} as Context);
 
 describe('Lambda handler', () => {
-  beforeAll(() => {
-    process.env.PRODUCTS_TABLE = 'products';
-  });
-
   it('answers API Gateway events through the Nest application', async () => {
     const response = await invoke('/docs-json');
 

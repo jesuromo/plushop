@@ -23,7 +23,6 @@ describe('Products API', () => {
   };
 
   beforeAll(async () => {
-    process.env.PRODUCTS_TABLE = 'products';
     const module = await Test.createTestingModule({ imports: [AppModule] })
       .overrideProvider(ProductRepository)
       .useValue(repository)

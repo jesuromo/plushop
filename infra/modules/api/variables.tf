@@ -8,14 +8,9 @@ variable "source_dir" {
   type        = string
 }
 
-variable "table_name" {
-  description = "DynamoDB table with the products"
-  type        = string
-}
-
-variable "table_arn" {
-  description = "ARN of the products table, the only resource the function may read"
-  type        = string
+variable "tables" {
+  description = "DynamoDB tables the function uses, by logical name"
+  type        = map(object({ name = string, arn = string }))
 }
 
 variable "cors_origin" {
