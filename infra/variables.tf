@@ -17,7 +17,12 @@ variable "log_retention_days" {
 }
 
 variable "cors_origin" {
-  description = "Frontend origin allowed to call the API"
+  description = "Origin allowed to call the API. By default, the deployed frontend (set http://localhost:5173 to use the API from a local frontend)"
   type        = string
-  default     = "http://localhost:5173"
+  default     = null
+}
+
+variable "gateway_origin" {
+  description = "Origin of the payment gateway (scheme and host, no path; a leading *. wildcard is allowed), allowed by the content security policy. Set it in infra/terraform.tfvars (see terraform.tfvars.example)"
+  type        = string
 }

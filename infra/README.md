@@ -8,10 +8,11 @@ Infrastructure as code for Plushop, written in HCL and applied with [OpenTofu](h
 ```
 infra/
 ├── main.tf          # wires the modules together
-├── outputs.tf       # API URL, table names
+├── outputs.tf       # API URL, table names, frontend URL and bucket
 └── modules/
     ├── database/    # DynamoDB tables
-    └── api/         # Lambda, IAM role and API Gateway
+    ├── api/         # Lambda, IAM role and API Gateway
+    └── frontend/    # private S3 bucket, CloudFront with HTTPS and security headers
 ```
 
 ## Prerequisites
@@ -75,13 +76,58 @@ curl "$(tofu output -raw api_url)/products"
 aws logs tail /aws/lambda/plushop-api --since 10m
 ```
 
+## Frontend
+
+The built site lives in a private S3 bucket and is served only through CloudFront (origin access control), with
+the default `*.cloudfront.net` HTTPS certificate: no domain is needed. The distribution adds these headers:
+HSTS, `X-Content-Type-Options`, `X-Frame-Options: DENY`, `Referrer-Policy` and a Content Security Policy that only
+lets the page call itself, the API (`*.execute-api.<region>.amazonaws.com`) and the payment gateway.
+
+The gateway origin (scheme and host, no path) goes in the policy, so it is a required variable. It is not stored
+in the repository: copy `terraform.tfvars.example` to `terraform.tfvars` (ignored by git) and set it once.
+
+```bash
+cp infra/terraform.tfvars.example infra/terraform.tfvars    # then edit gateway_origin
+tofu -chdir=infra apply      # also sets the API `cors_origin` to the CloudFront URL
+```
+
+The first apply takes a few minutes because CloudFront has to create the distribution. Then build with the
+deployed API and upload (the `VITE_GATEWAY_*` values come from `frontend/.env`; the `VITE_*` values are in the
+bundle that the browser downloads, so they must never include a private key):
+
+```bash
+VITE_API_URL=$(tofu -chdir=infra output -raw api_url) npm --prefix frontend run build
+aws s3 sync frontend/dist s3://$(tofu -chdir=infra output -raw frontend_bucket) --delete
+aws cloudfront create-invalidation --paths "/*" \
+  --distribution-id $(tofu -chdir=infra output -raw frontend_distribution_id)
+tofu -chdir=infra output -raw frontend_url
+```
+
+To call the API from a local frontend, apply with `-var cors_origin=http://localhost:5173` (only one origin is allowed).
+
 ## Redeploy after a code change
+
+Backend:
 
 ```bash
 npm test
 npm --prefix backend run package:lambda
 tofu -chdir=infra apply
 ```
+
+Frontend (needs `frontend/.env` with the gateway settings and an AWS session; OpenTofu is only needed again if
+`infra/` changed):
+
+```bash
+npm --prefix frontend run test:cov
+VITE_API_URL=$(tofu -chdir=infra output -raw api_url) npm --prefix frontend run build
+aws s3 sync frontend/dist s3://$(tofu -chdir=infra output -raw frontend_bucket) --delete
+aws cloudfront create-invalidation --paths "/*" \
+  --distribution-id $(tofu -chdir=infra output -raw frontend_distribution_id)
+```
+
+`VITE_API_URL` given on the command line wins over the one in `frontend/.env` (which usually points to the local
+backend). The invalidation makes CloudFront serve the new `index.html` right away instead of the cached one.
 
 ## Tear down
 
@@ -93,4 +139,6 @@ The state bucket is kept. To remove it, empty it first (it is versioned).
 
 ## Notes
 
-- Set `cors_origin` to the frontend origin once it exists (it defaults to `http://localhost:5173`).
+- `cors_origin` defaults to the CloudFront URL. The API allows a single origin.
+- Free tier: CloudFront (1 TB and 10 million requests a month, always free) and the first 1,000 invalidation paths a
+  month. S3 storage is free for 12 months and costs cents afterwards.

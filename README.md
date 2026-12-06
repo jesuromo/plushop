@@ -25,7 +25,7 @@ EventBridge Scheduler ──> Lambda (reconciliation of PENDING transactions, pl
 
 ## Live URLs
 
-- Frontend: _TBD_
+- Frontend: https://d3onlj2r80st36.cloudfront.net
 - API: https://94yet0krg4.execute-api.us-east-1.amazonaws.com
 - Swagger (API documentation): https://94yet0krg4.execute-api.us-east-1.amazonaws.com/docs
 
@@ -75,4 +75,4 @@ Jest, with a minimum of 80% enforced. Run with `npm --prefix backend run test:co
 | Package    | Tests | Statements | Branches | Functions | Lines  |
 | ---------- | ----- | ---------- | -------- | --------- | ------ |
 | `backend/` | 231   | 99.78%     | 86.61%   | 99.28%    | 99.88% |
-| `frontend/`| 88    | 99.60%     | 98.96%   | 98.52%    | 99.54% |
+| `frontend/`| 89    | 99.60%     | 98.96%   | 98.52%    | 99.54% |
