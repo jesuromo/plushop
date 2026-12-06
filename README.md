@@ -14,13 +14,15 @@ Product page → Card / Delivery info → Summary → Final status → Product p
 | `backend/`  | NestJS 11 (Hexagonal + ROP) + Jest      |
 | `infra/`    | OpenTofu / Terraform (HCL)              |
 
+Each folder has its own README: [`frontend/`](frontend/README.md), [`backend/`](backend/README.md) and
+[`infra/`](infra/README.md) (deployment).
+
 ## Architecture
 
 ```
 Browser ──HTTPS──> CloudFront ──> S3 (Vue SPA)
    └─────HTTPS──> API Gateway (HTTP API) ──> Lambda (NestJS) ──> DynamoDB
                                                  └──> Payment gateway (sandbox)
-EventBridge Scheduler ──> Lambda (reconciliation of PENDING transactions, planned)
 ```
 
 ## Live URLs
@@ -74,5 +76,14 @@ Jest, with a minimum of 80% enforced. Run with `npm --prefix backend run test:co
 
 | Package    | Tests | Statements | Branches | Functions | Lines  |
 | ---------- | ----- | ---------- | -------- | --------- | ------ |
-| `backend/` | 231   | 99.78%     | 86.61%   | 99.28%    | 99.88% |
+| `backend/` | 232   | 99.78%     | 86.68%   | 99.29%    | 99.88% |
 | `frontend/`| 89    | 99.60%     | 98.96%   | 98.52%    | 99.54% |
+
+## Future improvements
+
+- **Webhook and scheduled reconciliation.** A transaction stays `PENDING` when the payment gateway does not answer,
+  and today it is only resolved when someone reads it. Planned: a webhook for the gateway events plus a scheduled
+  job (EventBridge Scheduler and Lambda) that checks the old `PENDING` transactions.
+- **Recovery of a refresh during a payment.** If the page is refreshed while the payment request waits for its
+  response, the browser loses the transaction. Planned: save a marker before the call and let the API return the
+  transaction of an order.

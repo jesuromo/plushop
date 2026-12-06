@@ -268,9 +268,6 @@ Interactive documentation (Swagger UI) is served at `/docs`, and the OpenAPI doc
 | `POST /orders/:orderId/transactions` | Start a payment attempt with a card token | `201` (pending) | `400`, `404`, `409` paid, in progress or out of stock, `422` refused by the gateway, `502` gateway not answering |
 | `GET /transactions/:transactionId` | Status of an attempt; completes it if the gateway has finished | `200` | `400`, `404`, `502` |
 
-Requests are validated with `class-validator`: unknown properties are rejected (`400`), ids must be UUIDs,
-quantities are integers between 1 and 20, and card tokens must match the gateway's format.
-
 ## Configuration
 
 Read from environment variables. Locally they come from `backend/.env` (see `.env.example`); in the Lambda they
@@ -279,7 +276,7 @@ are set by OpenTofu.
 | Variable | Purpose |
 | --- | --- |
 | `PRODUCTS_TABLE`, `CUSTOMERS_TABLE`, `ORDERS_TABLE`, `TRANSACTIONS_TABLE` | DynamoDB table names. |
-| `CORS_ORIGIN` | The only origin allowed to call the API. |
+| `CORS_ORIGIN` | The only origin allowed to call the API. In AWS it is the CloudFront URL of the frontend. |
 | `SERVICE_FEE`, `DELIVERY_FEE` | Optional fee overrides, in COP minor units. |
 | `AWS_PROFILE`, `AWS_REGION` | Local development only. |
 | `GATEWAY_BASE_URL`, `GATEWAY_PUBLIC_KEY`, `GATEWAY_PRIVATE_KEY`, `GATEWAY_INTEGRITY_SECRET` | Payment gateway settings (sandbox). Local only. |
@@ -292,14 +289,12 @@ one `SecureString` parameter that the function reads once per cold start:
 { "baseUrl": "...", "publicKey": "...", "privateKey": "...", "integritySecret": "..." }
 ```
 
-If a setting is missing, the application still starts: the missing names are logged, and the gateway itself
-answers with the error, which is logged too.
-
 ## Security
 
 - Only the sandbox environment of the gateway is configured.
 - Card data never reaches the backend; the browser sends it to the gateway and the backend receives a token.
-- The charge is signed with an integrity secret (`SHA-256` of reference, amount, currency and secret).
+- The payment gateway requires each charge to be signed (`SHA-256` of reference, amount, currency and a shared
+  integrity secret), so the amount cannot be altered on the way.
 - `helmet` sets the security headers, CORS allows a single origin, and a global throttle limits each client to
   100 requests per minute (API Gateway adds its own limit).
 - Inputs are whitelisted and validated; the client cannot send prices or fees.
@@ -325,14 +320,13 @@ npm --prefix backend run test:cov  # with coverage (minimum 80% enforced)
 Conditional writes and the atomic transactions were also checked against the real DynamoDB tables with
 temporary scripts, because a fake cannot evaluate conditions.
 
-Latest coverage (231 tests): see [the main README](../README.md#test-coverage).
+The latest results are in [the main README](../README.md#test-coverage).
 
 ## Known limitations
 
 - **Pending attempts without an answer.** If the gateway does not respond when charging, the transaction stays
   `PENDING` and the order stays reserved. Reading the transaction resolves it once the gateway knows the
-  outcome, but nothing resolves it automatically. The plan is a webhook plus a scheduled reconciliation of old
-  pending transactions.
+  outcome, but nothing resolves it automatically (see [Future improvements](../README.md#future-improvements)).
 - **One currency.** `Money` carries the currency, but only `COP` is accepted.
 - **No authentication.** The API is public by design for this exercise; ids are unguessable UUIDs.
 - **Terms acceptance.** The backend sends the gateway's acceptance tokens on behalf of the buyer. A real
