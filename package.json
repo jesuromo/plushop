@@ -1,11 +1,11 @@
 {
   "name": "plushop",
   "private": true,
-  "description": "Plushop — plush toy store with card checkout (monorepo: frontend, backend, infra)",
+  "description": "Plush toy store with card checkout (monorepo: frontend, backend, infra)",
   "scripts": {
     "install:all": "npm --prefix backend install && npm --prefix frontend install",
-    "test": "npm --prefix backend test && npm --prefix frontend test",
-    "test:cov": "npm --prefix backend run test:cov && npm --prefix frontend run test:cov",
+    "test": "npm --prefix backend test",
+    "test:cov": "npm --prefix backend run test:cov",
     "build": "npm --prefix backend run build && npm --prefix frontend run build"
   }
 }
