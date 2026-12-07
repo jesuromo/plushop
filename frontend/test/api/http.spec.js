@@ -1,14 +1,11 @@
 import { send } from '../../src/api/http';
-
-const respond = (ok, body) => ({
-  ok,
-  json: () => (body === undefined ? Promise.reject(new Error('no json')) : Promise.resolve(body)),
-});
+import { respond } from '../helpers/fakeFetch';
 
 describe('send', () => {
   beforeEach(() => {
     global.fetch = jest.fn();
   });
+  afterEach(() => jest.useRealTimers());
 
   it('returns the JSON body and sends the JSON header with a body', async () => {
     fetch.mockResolvedValue(respond(true, { id: 1 }));
@@ -39,7 +36,6 @@ describe('send', () => {
     const request = send('http://x/y');
     jest.advanceTimersByTime(30000);
     await expect(request).rejects.toThrow('The server did not answer');
-    jest.useRealTimers();
   });
 
   it('explains a request that got no answer (network down or timeout)', async () => {

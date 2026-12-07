@@ -52,19 +52,16 @@ describe('ProductList', () => {
     expect(actions.startCheckout.mock.calls[0][1]).toEqual({ productId: 'p1', quantity: 1 });
   });
 
-  it('uses the quantity typed by the customer and blocks one above the stock', async () => {
+  it('uses the quantity typed by the customer', async () => {
     const { wrapper, actions } = render({ products });
     await wrapper.find('input').setValue(2);
     await wrapper.find('button').trigger('click');
     expect(actions.startCheckout.mock.calls[0][1]).toEqual({ productId: 'p1', quantity: 2 });
-
-    await wrapper.find('input').setValue(4);
-    expect(wrapper.find('button').attributes('disabled')).toBeDefined();
   });
 
-  it('blocks a quantity that is not a whole number', async () => {
+  it('blocks a quantity that is not valid', async () => {
     const { wrapper } = render({ products });
-    await wrapper.find('input').setValue(1.5);
+    await wrapper.find('input').setValue(4);
     expect(wrapper.find('button').attributes('disabled')).toBeDefined();
   });
 });

@@ -1,21 +1,6 @@
 import { mount } from '@vue/test-utils';
 import OrderSummary from '../../src/components/OrderSummary.vue';
-import { fakeStore, money, products } from '../helpers/fakeStore';
-
-const order = {
-  id: 'o1',
-  items: [
-    { productId: 'p1', quantity: 2, unitPrice: money(11200000) },
-    { productId: 'unknown', quantity: 1, unitPrice: money(100000) },
-  ],
-  pricing: {
-    basePrice: money(22500000),
-    serviceFee: money(300000),
-    deliveryFee: money(1000000),
-    total: money(23800000),
-  },
-  delivery: { address: 'Street 1', city: 'Bogota' },
-};
+import { fakeStore, order, products } from '../helpers/fakeStore';
 
 const acceptance = {
   acceptanceToken: 'acc_1',

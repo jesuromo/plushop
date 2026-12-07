@@ -5,7 +5,8 @@ jest.mock('../../src/api/gateway');
 const product = { id: 'p1', name: 'Dragon', stock: 3 };
 const card = { number: '4242 4242 4242 4242', expiry: '12/30', cvc: '123', holder: 'Test Card' };
 const form = { name: 'Ana', email: 'ana@test.com', phone: '3123332222', address: 'Street 1', city: 'Bogota' };
-const pending = { id: 't1', status: 'PENDING' };
+const transaction = (status) => ({ id: 't1', status });
+const pending = transaction('PENDING');
 const acceptance = {
   acceptanceToken: 'acc_1',
   acceptancePermalink: 'https://gateway.test/terms.pdf',
@@ -120,7 +121,7 @@ describe('payment', () => {
 
   it('creates the transaction with the accepted terms, discards the tokens and watches until it is approved', async () => {
     orders.createTransaction.mockResolvedValue(pending);
-    orders.fetchTransaction.mockResolvedValue({ id: 't1', status: 'APPROVED' });
+    orders.fetchTransaction.mockResolvedValue(transaction('APPROVED'));
 
     await store.dispatch('pay');
     expect(orders.createTransaction).toHaveBeenCalledWith('o1', {
@@ -140,7 +141,7 @@ describe('payment', () => {
       savedWhenSent = JSON.parse(localStorage.getItem('plushop')).paying;
       return Promise.resolve(pending);
     });
-    orders.fetchTransaction.mockResolvedValue({ id: 't1', status: 'APPROVED' });
+    orders.fetchTransaction.mockResolvedValue(transaction('APPROVED'));
 
     await store.dispatch('pay');
 
@@ -173,7 +174,7 @@ describe('payment', () => {
 
   it('does not start a second watcher while one is running', async () => {
     orders.createTransaction.mockResolvedValue(pending);
-    orders.fetchTransaction.mockResolvedValue({ id: 't1', status: 'DECLINED' });
+    orders.fetchTransaction.mockResolvedValue(transaction('DECLINED'));
     await store.dispatch('pay');
     store.dispatch('watchTransaction');
     await jest.advanceTimersByTimeAsync(3000);
@@ -183,7 +184,7 @@ describe('payment', () => {
 
 describe('loadTransaction', () => {
   it('opens the result of a payment that already ended', async () => {
-    orders.fetchTransaction.mockResolvedValue({ id: 't1', status: 'DECLINED' });
+    orders.fetchTransaction.mockResolvedValue(transaction('DECLINED'));
     await store.dispatch('loadTransaction', 't1');
     expect(orders.fetchTransaction).toHaveBeenCalledWith('t1');
     expect(store.state).toMatchObject({ step: 'result', loading: false, error: null });
@@ -194,7 +195,7 @@ describe('loadTransaction', () => {
     orders.fetchTransaction
       .mockResolvedValueOnce(pending)
       .mockResolvedValueOnce(pending)
-      .mockResolvedValueOnce({ id: 't1', status: 'APPROVED' });
+      .mockResolvedValueOnce(transaction('APPROVED'));
     await store.dispatch('loadTransaction', 't1');
     expect(store.state.transaction.status).toBe('PENDING');
 
@@ -222,7 +223,7 @@ describe('recoverPayment', () => {
 
   it('opens the attempt that the order points to', async () => {
     orders.fetchOrder.mockResolvedValue({ id: 'o1', lastTransactionId: 't1' });
-    orders.fetchTransaction.mockResolvedValue({ id: 't1', status: 'APPROVED' });
+    orders.fetchTransaction.mockResolvedValue(transaction('APPROVED'));
 
     store.dispatch('resume');
     await jest.advanceTimersByTimeAsync(0);
@@ -236,7 +237,7 @@ describe('recoverPayment', () => {
     orders.fetchOrder
       .mockResolvedValueOnce({ id: 'o1' })
       .mockResolvedValueOnce({ id: 'o1', lastTransactionId: 't1' });
-    orders.fetchTransaction.mockResolvedValue({ id: 't1', status: 'DECLINED' });
+    orders.fetchTransaction.mockResolvedValue(transaction('DECLINED'));
 
     store.dispatch('resume');
     await jest.advanceTimersByTimeAsync(3000);
@@ -268,7 +269,7 @@ describe('recoverPayment', () => {
 describe('resume and finish', () => {
   it('resumes the watch after a refresh with a pending payment', async () => {
     setState({ step: 'result', transaction: pending });
-    orders.fetchTransaction.mockResolvedValue({ id: 't1', status: 'APPROVED' });
+    orders.fetchTransaction.mockResolvedValue(transaction('APPROVED'));
     store.dispatch('resume');
     await jest.advanceTimersByTimeAsync(3000);
     expect(store.state.transaction.status).toBe('APPROVED');
@@ -282,7 +283,7 @@ describe('resume and finish', () => {
 
   it('starts again and reloads the products', async () => {
     products.fetchProducts.mockResolvedValue([product]);
-    setState({ step: 'result', transaction: { id: 't1', status: 'APPROVED' }, cardToken: 'tok' });
+    setState({ step: 'result', transaction: transaction('APPROVED'), cardToken: 'tok' });
     await store.dispatch('finish');
     expect(store.state).toMatchObject({ step: 'products', transaction: null, order: null, cardToken: null });
     expect(products.fetchProducts).toHaveBeenCalled();

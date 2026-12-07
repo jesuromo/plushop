@@ -1,7 +1,7 @@
 import { flushPromises, mount } from '@vue/test-utils';
 import App from '../../src/App.vue';
 import { fakeRouter } from '../helpers/fakeRouter';
-import { fakeStore, money, products } from '../helpers/fakeStore';
+import { fakeStore, products, transaction } from '../helpers/fakeStore';
 
 const render = async (state) => {
   const { store } = fakeStore({ products, ...state });
@@ -25,10 +25,7 @@ describe('App', () => {
   });
 
   it('marks the steps already done', async () => {
-    const wrapper = await render({
-      step: 'result',
-      transaction: { id: 't1', status: 'APPROVED', amount: money(3) },
-    });
+    const wrapper = await render({ step: 'result', transaction: transaction('APPROVED') });
     expect(wrapper.find('.steps .active').text()).toBe('Result');
     expect(wrapper.findAll('.steps .done')).toHaveLength(3);
   });

@@ -2,7 +2,7 @@ import { isValidQuantity, validateCheckout } from '../../src/utils/validation';
 
 const validCard = { number: '4242 4242 4242 4242', expiry: '12/99', cvc: '123', holder: 'Test Card' };
 const validForm = {
-  name: 'Jesus Rojas',
+  name: 'Ana Perez',
   email: 'test@test.com',
   phone: '3123332222',
   address: 'KR 23 N 33 12',
@@ -33,22 +33,22 @@ describe('validateCheckout', () => {
   });
 
   it('rejects a name with numbers', () => {
-    expect(validateCheckout(validCard, { ...validForm, name: 'Jesus 2' }).name).toBe(
-      'Numbers are not allowed',
-    );
+    expect(validateCheckout(validCard, { ...validForm, name: 'Ana 2' }).name).toBe('Numbers are not allowed');
   });
 
   it('rejects a wrong email', () => {
-    expect(validateCheckout(validCard, { ...validForm, email: 'test@test' }).email).toBeDefined();
+    expect(validateCheckout(validCard, { ...validForm, email: 'test@test' }).email).toBe(
+      'Enter a valid email',
+    );
   });
 
-  it('accepts only phones with 7 to 15 digits', () => {
-    expect(validateCheckout(validCard, { ...validForm, phone: '123456' }).phone).toBe('Enter 7 to 15 digits');
-    expect(validateCheckout(validCard, { ...validForm, phone: '1'.repeat(16) }).phone).toBe(
-      'Enter 7 to 15 digits',
-    );
-    expect(validateCheckout(validCard, { ...validForm, phone: '1234567' }).phone).toBeUndefined();
-    expect(validateCheckout(validCard, { ...validForm, phone: '1'.repeat(15) }).phone).toBeUndefined();
+  it.each([
+    ['123456', 'Enter 7 to 15 digits'],
+    ['1'.repeat(16), 'Enter 7 to 15 digits'],
+    ['1234567', undefined],
+    ['1'.repeat(15), undefined],
+  ])('validates the phone %s', (phone, error) => {
+    expect(validateCheckout(validCard, { ...validForm, phone }).phone).toBe(error);
   });
 
   it('rejects a cvc that does not have 3 digits', () => {
