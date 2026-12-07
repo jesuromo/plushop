@@ -118,8 +118,8 @@ purchase, so it can be paid with several payment attempts.
 deliveryFee`) are computed by the `Pricing` value object every time an order is loaded. Storing them would
 allow them to disagree with the items.
 
-**Why the delivery lives in the order.** A delivery is created for everything in a cart and has no life of its
-own before payment. Keeping it in the order avoids a second table and a second write. `GET /deliveries/:orderId`
+**Why the delivery lives in the order.** An order has exactly one delivery, which means nothing before the order
+is paid. Keeping it in the order avoids a second table and a second write. `GET /deliveries/:orderId`
 exposes it as a projection of the order.
 
 ### `plushop-transactions`
@@ -196,7 +196,6 @@ Creating an order only checks that there is enough stock at that moment.
 `total = sum(quantity * unitPrice) + serviceFee + deliveryFee`. Unit prices are read from the products when the
 order is created; the client never sends a price. The two fees come from the `FeesProvider` port, which today
 reads `SERVICE_FEE` and `DELIVERY_FEE` (defaults 300000 and 1000000 minor units, that is COP 3,000 and 10,000).
-The port is asynchronous so an adapter can ask another service and fall back to these values.
 
 ## Payment flow
 
@@ -217,16 +216,18 @@ sequenceDiagram
     A->>G: charge (private key, signed amount)
     G-->>A: PENDING + gateway id
     A-->>B: 201 transaction PENDING
-    loop until it ends
+    loop every 3 s while PENDING
         B->>A: GET /transactions/:id
         A->>G: payment status
-        G-->>A: APPROVED / DECLINED / ERROR
-        A->>D: one atomic write: close transaction, update order, give stock back if it failed
-        A-->>B: transaction with its final status
+        G-->>A: status
+        alt APPROVED, DECLINED or ERROR
+            A->>D: one atomic write: close transaction, update order, give stock back if it failed
+        end
+        A-->>B: transaction with its current status
     end
 ```
 
-The gateway never answers the final result when the charge is created, so reading the transaction is what
+The API stores the charge as `PENDING` whatever the gateway answers, and reading the transaction is what
 completes it.
 
 ### Atomic writes
@@ -299,8 +300,9 @@ one `SecureString` parameter that the function reads once per cold start:
 - Card data never reaches the backend; the browser sends it to the gateway and the backend receives a token.
 - The payment gateway requires each charge to be signed (`SHA-256` of reference, amount, currency and a shared
   integrity secret), so the amount cannot be altered on the way.
-- `helmet` sets the security headers, CORS allows a single origin, and a global throttle limits each client to
-  100 requests per minute (API Gateway adds its own limit).
+- `helmet` sets the security headers and CORS allows a single origin. The application limits each client to 100
+  requests per minute per Lambda instance (the counter lives in memory), and API Gateway caps the whole API at 25
+  requests per second (burst 50).
 - Inputs are whitelisted and validated; the client cannot send prices or fees.
 - Errors returned to clients never include internal details or what the gateway said. Gateway answers are logged
   without the request, because its headers carry the private key.
@@ -310,7 +312,7 @@ one `SecureString` parameter that the function reads once per cold start:
 
 The Lambda writes to CloudWatch (`aws logs tail /aws/lambda/plushop-api --since 10m`):
 
-- When a payment attempt starts and when it finishes: transaction id, order id and status.
+- When a payment attempt starts, and each time a finished one is read: transaction id, order id and status.
 - Each call to the payment gateway: reference, amount and installments, and the id and status it answered.
 - Client errors (`4xx`) as warnings, with method, path, status and message.
 - Failures with internal details that clients never see, as errors.
@@ -328,7 +330,7 @@ npm --prefix backend run test:cov  # with coverage (minimum 80% enforced)
 | --- | --- |
 | Domain | Plain unit tests: every rule and every transition. |
 | Use cases | Against in-memory repositories and a fake gateway (`test/utils`), including the concurrency cases. |
-| Persistence | ElectroDB adapters run against the real AWS client with its `send` replaced by a fake DynamoDB (`test/utils/fake-dynamodb.ts`), which checks the generated keys and conditions. |
+| Persistence | ElectroDB adapters run against the real AWS client with its `send` replaced by a fake DynamoDB (`test/utils/fake-dynamodb.ts`). The tests check that the generated requests carry the expected keys and conditions; the fake does not evaluate them. |
 | Payment adapter | Real `axios` with a stub adapter: signature, headers, status mapping and what is logged. |
 | HTTP | End-to-end tests with `supertest` on the full Nest application, with the ports replaced. |
 
