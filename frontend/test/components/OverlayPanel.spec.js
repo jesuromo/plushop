@@ -5,7 +5,12 @@ import { fakeStore } from '../helpers/fakeStore';
 
 const render = (state, properties = {}) => {
   const { store } = fakeStore(state);
-  return mount(OverlayPanel, { props: properties, slots: { default: '<p>Content</p>' }, global: { plugins: [store] }, attachTo: document.body });
+  return mount(OverlayPanel, {
+    props: properties,
+    slots: { default: '<p>Content</p>' },
+    global: { plugins: [store] },
+    attachTo: document.body,
+  });
 };
 
 // The panel opens with a v-if inside a page that is already on screen, like in the app.
@@ -13,7 +18,8 @@ const renderOpening = () => {
   const { store } = fakeStore();
   const host = {
     props: ['show'],
-    setup: (properties) => () => (properties.show ? h(OverlayPanel, null, { default: () => h('p', 'Content') }) : null),
+    setup: (properties) => () =>
+      properties.show ? h(OverlayPanel, null, { default: () => h('p', 'Content') }) : null,
   };
   return mount(host, { props: { show: false }, global: { plugins: [store] }, attachTo: document.body });
 };
@@ -46,6 +52,48 @@ describe('OverlayPanel', () => {
     const wrapper = render();
     await wrapper.find('[role="dialog"]').trigger('keydown.esc');
     expect(wrapper.emitted('close')).toHaveLength(1);
+    wrapper.unmount();
+  });
+
+  it('stops the page behind from scrolling while it is open', () => {
+    const wrapper = render();
+    expect(document.body.style.overflow).toBe('hidden');
+    wrapper.unmount();
+    expect(document.body.style.overflow).toBe('');
+  });
+
+  it('keeps the focus inside with Tab and Shift+Tab', async () => {
+    const { store } = fakeStore();
+    const wrapper = mount(OverlayPanel, {
+      slots: {
+        default: '<button id="first">A</button><button disabled>B</button><button id="last">C</button>',
+      },
+      global: { plugins: [store] },
+      attachTo: document.body,
+    });
+    const dialog = wrapper.find('[role="dialog"]');
+    const first = wrapper.find('#first').element;
+    const last = wrapper.find('#last').element;
+
+    await dialog.trigger('keydown.tab', { shiftKey: true });
+    expect(document.activeElement).toBe(last);
+    await dialog.trigger('keydown.tab');
+    expect(document.activeElement).toBe(first);
+    await dialog.trigger('keydown.tab', { shiftKey: true });
+    expect(document.activeElement).toBe(last);
+
+    // In the middle, Tab is left to the browser.
+    first.focus();
+    await dialog.trigger('keydown.tab');
+    expect(document.activeElement).toBe(first);
+    wrapper.unmount();
+  });
+
+  it('does nothing with Tab when there is nothing to focus', async () => {
+    const wrapper = render();
+    const dialog = wrapper.find('[role="dialog"]');
+    await dialog.trigger('keydown.tab');
+    expect(document.activeElement).toBe(dialog.element);
     wrapper.unmount();
   });
 

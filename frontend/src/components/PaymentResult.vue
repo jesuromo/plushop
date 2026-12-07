@@ -8,8 +8,16 @@ const transaction = computed(() => store.state.transaction);
 
 const messages = {
   APPROVED: { title: 'Payment approved', text: 'Thank you! Your order is paid and on its way.', css: 'ok' },
-  DECLINED: { title: 'Payment declined', text: 'Your card was declined. You can try again with another card.', css: 'bad' },
-  ERROR: { title: 'Payment failed', text: 'Something went wrong with the payment. Please try again.', css: 'bad' },
+  DECLINED: {
+    title: 'Payment declined',
+    text: 'Your card was declined. You can try again with another card.',
+    css: 'bad',
+  },
+  ERROR: {
+    title: 'Payment failed',
+    text: 'Something went wrong with the payment. Please try again.',
+    css: 'bad',
+  },
 };
 const message = computed(() => messages[transaction.value.status]);
 </script>

@@ -29,6 +29,7 @@ Docs: `README.md` (overview, coverage), `backend/README.md` (architecture, data 
 npm --prefix backend run test:cov     # unit and e2e, 80% threshold
 npm --prefix frontend run test:cov    # Jest with jsdom, 80% threshold
 npm --prefix backend run lint         # eslint (also run tsc: npx tsc -p backend/tsconfig.json --noEmit)
+npm --prefix frontend run lint        # eslint + prettier (lint:fix to format)
 npm --prefix backend run seed         # loads the dummy products and restores stock
 npm --prefix backend run package:lambda && tofu -chdir=infra apply    # deploy (AWS_PROFILE from backend/.env)
 npm --prefix frontend run dev         # http://localhost:5173
@@ -55,18 +56,26 @@ aws cloudfront create-invalidation --paths "/*" --distribution-id $(tofu -chdir=
 
 ## Frontend
 
-Plain JavaScript, no router, no TypeScript, no UI library, one Vuex store. Only named imports (no `import *`, no
+Plain JavaScript, no TypeScript, no UI library, one Vuex store. Vue Router 4 is used only for the address of the
+result (`/?transaction=<id>`). Only named imports (no `import *`, no
 barrel files). Layout of `frontend/src`: `api/` (http, products, orders, gateway), `store/` (`index.js`,
-`progress.js` for localStorage, `actions/`), `utils/` (card, format, validation as pure functions),
-`components/`, `styles/` (one CSS file per area). The state is one single store on purpose (no Vuex modules).
+`mutations.js` named after events, `progress.js` for localStorage, `actions/`), `utils/` (card, format, validation as pure functions),
+`pages/` (`ShopPage.vue`, the only page), `components/`, `styles/` (one CSS file per area). The state is one single store on purpose (no Vuex modules). No generic mutation: components only dispatch
+actions, actions commit the event mutations (`PRODUCTS_LOADED`, `ORDER_CREATED`, `TRANSACTION_RECEIVED`...).
 
 The card goes from the browser straight to the gateway (public key) and only the token reaches the API; neither is
 persisted. Progress is kept in `localStorage`. The card form is a modal and the summary a bottom sheet
 (`OverlayPanel.vue`, one persistent layer; the panel is replaced and animated when the step changes).
 
+The result page is `/?transaction=<id>` (no infra change: same path, only a query string). Vuex stays the source of
+truth; `ShopPage.vue` mirrors the transaction id in the address with `router.replace` and, if the address has one,
+dispatches `loadTransaction(id)` on start. The API does the work (`GET /transactions/:id` reads the database, asks the
+gateway if `PENDING`, settles atomically). The store polls every 3 s, 10 tries, then "Check again" (`payment.js`).
+This does not close the refresh gap while `POST /orders/:id/transactions` is waiting: the id does not exist yet.
+
 Tests: Jest 29 (the Vue packages need it, the backend uses 30), jsdom, `@vue/test-utils`. `src/config.js` is replaced by
-`test/config.js` (it reads `import.meta.env`, only Vite understands it). Only `main.js` and `config.js` are out of
-the coverage. `test/helpers/fakeStore.js` builds a store with spy actions for the component tests.
+`test/config.js` (it reads `import.meta.env`, only Vite understands it). Only `main.js`, `router.js` and `config.js` are
+out of the coverage. `test/helpers/fakeStore.js` builds a store with spy actions for the component tests.
 
 ## Deployed
 
@@ -80,7 +89,7 @@ DynamoDB. `cors_origin` defaults to the CloudFront URL (one origin only); to use
 ## CI
 
 `.github/workflows/backend.yml` and `frontend.yml` run on pull requests that change `backend/**` or `frontend/**`
-(each one only for its folder). Backend: eslint, tsc, `test:cov`. Frontend: `test:cov` and build. No secrets.
+(each one only for its folder). Backend: eslint, tsc, `test:cov`. Frontend: eslint, `test:cov` and build. No secrets.
 
 ## Status and pending
 

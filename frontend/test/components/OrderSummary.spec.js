@@ -8,7 +8,12 @@ const order = {
     { productId: 'p1', quantity: 2, unitPrice: money(11200000) },
     { productId: 'unknown', quantity: 1, unitPrice: money(100000) },
   ],
-  pricing: { basePrice: money(22500000), serviceFee: money(300000), deliveryFee: money(1000000), total: money(23800000) },
+  pricing: {
+    basePrice: money(22500000),
+    serviceFee: money(300000),
+    deliveryFee: money(1000000),
+    total: money(23800000),
+  },
   delivery: { address: 'Street 1', city: 'Bogota' },
 };
 

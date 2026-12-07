@@ -3,9 +3,9 @@ import { fetchProducts } from '../../api/products';
 export default {
   async loadProducts({ commit }) {
     try {
-      commit('patch', { products: await fetchProducts(), error: null });
+      commit('PRODUCTS_LOADED', await fetchProducts());
     } catch (error) {
-      commit('patch', { error: error.message });
+      commit('PRODUCTS_FAILED', error.message);
     }
   },
 };

@@ -19,4 +19,6 @@ export function formatExpiry(value) {
 }
 
 export const formatMoney = ({ amountInCents, currency }) =>
-  new Intl.NumberFormat('es-CO', { style: 'currency', currency, maximumFractionDigits: 0 }).format(amountInCents / 100);
+  new Intl.NumberFormat('es-CO', { style: 'currency', currency, maximumFractionDigits: 0 }).format(
+    amountInCents / 100,
+  );

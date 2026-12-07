@@ -1,5 +1,9 @@
 import { detectBrand, isValidCardNumber, isValidExpiry } from './card';
 
+// A whole number of units, at least one and no more than the stock.
+export const isValidQuantity = (quantity, stock) =>
+  Number.isInteger(quantity) && quantity >= 1 && quantity <= stock;
+
 // Returns an object with one message per invalid field. An empty object means the data is valid.
 export function validateCheckout(card, form) {
   const errors = {};

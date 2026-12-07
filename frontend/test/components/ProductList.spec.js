@@ -12,6 +12,12 @@ describe('ProductList', () => {
     expect(render().wrapper.text()).toContain('Loading products...');
   });
 
+  it('shows the error of the products instead of the loading text', () => {
+    const { wrapper } = render({ productsError: 'API is down' });
+    expect(wrapper.find('[role="alert"]').text()).toBe('API is down');
+    expect(wrapper.text()).not.toContain('Loading products...');
+  });
+
   it('shows the products with price and stock', () => {
     const { wrapper } = render({ products });
     expect(wrapper.findAll('article')).toHaveLength(2);
@@ -53,6 +59,12 @@ describe('ProductList', () => {
     expect(actions.startCheckout.mock.calls[0][1]).toEqual({ productId: 'p1', quantity: 2 });
 
     await wrapper.find('input').setValue(4);
+    expect(wrapper.find('button').attributes('disabled')).toBeDefined();
+  });
+
+  it('blocks a quantity that is not a whole number', async () => {
+    const { wrapper } = render({ products });
+    await wrapper.find('input').setValue(1.5);
     expect(wrapper.find('button').attributes('disabled')).toBeDefined();
   });
 });

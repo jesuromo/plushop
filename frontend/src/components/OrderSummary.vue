@@ -3,11 +3,12 @@ import { useStore } from 'vuex';
 import { formatMoney } from '../utils/format';
 
 const store = useStore();
-const nameOf = (productId) => store.state.products.find((product) => product.id === productId)?.name ?? productId;
+const nameOf = (productId) =>
+  store.state.products.find((product) => product.id === productId)?.name ?? productId;
 </script>
 
 <template>
-  <div>
+  <div class="summary">
     <h2>Summary</h2>
 
     <ul class="lines">
@@ -18,10 +19,22 @@ const nameOf = (productId) => store.state.products.find((product) => product.id 
     </ul>
 
     <dl class="totals">
-      <div><dt>Products</dt><dd>{{ formatMoney(store.state.order.pricing.basePrice) }}</dd></div>
-      <div><dt>Service fee</dt><dd>{{ formatMoney(store.state.order.pricing.serviceFee) }}</dd></div>
-      <div><dt>Delivery fee</dt><dd>{{ formatMoney(store.state.order.pricing.deliveryFee) }}</dd></div>
-      <div class="total"><dt>Total</dt><dd>{{ formatMoney(store.state.order.pricing.total) }}</dd></div>
+      <div>
+        <dt>Products</dt>
+        <dd>{{ formatMoney(store.state.order.pricing.basePrice) }}</dd>
+      </div>
+      <div>
+        <dt>Service fee</dt>
+        <dd>{{ formatMoney(store.state.order.pricing.serviceFee) }}</dd>
+      </div>
+      <div>
+        <dt>Delivery fee</dt>
+        <dd>{{ formatMoney(store.state.order.pricing.deliveryFee) }}</dd>
+      </div>
+      <div class="total">
+        <dt>Total</dt>
+        <dd>{{ formatMoney(store.state.order.pricing.total) }}</dd>
+      </div>
     </dl>
 
     <p class="muted">
