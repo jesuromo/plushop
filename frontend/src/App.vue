@@ -17,7 +17,11 @@ const current = computed(() => steps.findIndex((step) => step.id === store.state
   <header class="header">
     <h1>Plushop</h1>
     <ol class="steps">
-      <li v-for="(step, index) in steps" :key="step.id" :class="{ active: index === current, done: index < current }">
+      <li
+        v-for="(step, index) in steps"
+        :key="step.id"
+        :class="{ active: index === current, done: index < current }"
+      >
         {{ step.label }}
       </li>
     </ol>

@@ -8,30 +8,30 @@ let polling = false;
 
 export default {
   async pay({ commit, dispatch, state }) {
-    commit('patch', { loading: true, error: null });
+    commit('REQUEST_STARTED');
     try {
       const transaction = await createTransaction(state.order.id, state.cardToken);
-      commit('patch', { transaction, step: 'result', stillProcessing: false });
+      commit('TRANSACTION_RECEIVED', transaction);
       dispatch('watchTransaction');
     } catch (error) {
-      commit('patch', { error: error.message });
+      commit('REQUEST_FAILED', error.message);
     } finally {
       // The token can be used once, so a new one is needed for any other attempt.
-      commit('patch', { loading: false, cardToken: null });
+      commit('CARD_TOKEN_USED');
+      commit('REQUEST_FINISHED');
     }
   },
 
   // Opens the result of a payment from its id (the address /?transaction=<id>).
   async loadTransaction({ commit, dispatch }, transactionId) {
-    commit('patch', { loading: true, error: null });
+    commit('REQUEST_STARTED');
     try {
-      const transaction = await fetchTransaction(transactionId);
-      commit('patch', { transaction, step: 'result', stillProcessing: false });
+      commit('TRANSACTION_RECEIVED', await fetchTransaction(transactionId));
       dispatch('watchTransaction');
     } catch (error) {
-      commit('patch', { error: error.message });
+      commit('REQUEST_FAILED', error.message);
     } finally {
-      commit('patch', { loading: false });
+      commit('REQUEST_FINISHED');
     }
   },
 
@@ -39,17 +39,17 @@ export default {
   async watchTransaction({ commit, state }) {
     if (polling) return;
     polling = true;
-    commit('patch', { stillProcessing: false });
+    commit('POLLING_STARTED');
     for (let attempt = 0; attempt < MAX_POLLS && state.transaction?.status === 'PENDING'; attempt++) {
       await wait(POLL_EVERY_MS);
       try {
-        commit('patch', { transaction: await fetchTransaction(state.transaction.id) });
+        commit('TRANSACTION_UPDATED', await fetchTransaction(state.transaction.id));
       } catch {
         // A failed check is not the end of the payment: try again.
       }
     }
     polling = false;
-    commit('patch', { stillProcessing: state.transaction?.status === 'PENDING' });
+    commit('POLLING_FINISHED');
   },
 
   // After a refresh in the middle of a payment.
@@ -58,7 +58,7 @@ export default {
   },
 
   finish({ commit, dispatch }) {
-    commit('reset');
+    commit('RESET');
     dispatch('loadProducts');
   },
 };

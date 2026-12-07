@@ -43,7 +43,13 @@ const submit = () => {
     <label>
       Card number
       <span class="with-badge">
-        <input :value="card.number" inputmode="numeric" autocomplete="cc-number" placeholder="4242 4242 4242 4242" @input="onNumber" />
+        <input
+          :value="card.number"
+          inputmode="numeric"
+          autocomplete="cc-number"
+          placeholder="4242 4242 4242 4242"
+          @input="onNumber"
+        />
         <span v-if="brand" class="badge" :class="brand.toLowerCase()">{{ brand }}</span>
       </span>
       <small v-if="errors.number" class="error">{{ errors.number }}</small>
@@ -51,7 +57,13 @@ const submit = () => {
     <div class="row">
       <label>
         Expiry
-        <input :value="card.expiry" inputmode="numeric" autocomplete="cc-exp" placeholder="MM/YY" @input="onExpiry" />
+        <input
+          :value="card.expiry"
+          inputmode="numeric"
+          autocomplete="cc-exp"
+          placeholder="MM/YY"
+          @input="onExpiry"
+        />
         <small v-if="errors.expiry" class="error">{{ errors.expiry }}</small>
       </label>
       <label>
@@ -80,7 +92,13 @@ const submit = () => {
       </label>
       <label>
         Phone
-        <input :value="formatPhone(form.phone)" type="tel" inputmode="numeric" autocomplete="tel" @input="onPhone" />
+        <input
+          :value="formatPhone(form.phone)"
+          type="tel"
+          inputmode="numeric"
+          autocomplete="tel"
+          @input="onPhone"
+        />
         <small v-if="errors.phone" class="error">{{ errors.phone }}</small>
       </label>
     </div>
@@ -96,7 +114,7 @@ const submit = () => {
     </label>
 
     <div class="actions">
-      <button type="button" class="secondary" @click="store.commit('reset')">Cancel</button>
+      <button type="button" class="secondary" @click="store.dispatch('cancelCheckout')">Cancel</button>
       <button type="submit" :disabled="store.state.loading">
         {{ store.state.loading ? 'Checking...' : 'Continue' }}
       </button>

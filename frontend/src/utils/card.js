@@ -30,5 +30,9 @@ export function isValidExpiry(expiry) {
   const month = Number(match[1]);
   const year = 2000 + Number(match[2]);
   const now = new Date();
-  return month >= 1 && month <= 12 && (year > now.getFullYear() || (year === now.getFullYear() && month >= now.getMonth() + 1));
+  return (
+    month >= 1 &&
+    month <= 12 &&
+    (year > now.getFullYear() || (year === now.getFullYear() && month >= now.getMonth() + 1))
+  );
 }

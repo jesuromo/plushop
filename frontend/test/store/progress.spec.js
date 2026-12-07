@@ -21,7 +21,10 @@ describe('progress', () => {
     let listener;
     const fakeStore = { subscribe: (callback) => (listener = callback) };
     saveProgress(fakeStore);
-    listener({}, { ...initialProgress(), step: 'checkout', cardToken: 'tok_secret', products: [{ id: 'p1' }] });
+    listener(
+      {},
+      { ...initialProgress(), step: 'checkout', cardToken: 'tok_secret', products: [{ id: 'p1' }] },
+    );
 
     const saved = JSON.parse(localStorage.getItem('plushop'));
     expect(saved.step).toBe('checkout');

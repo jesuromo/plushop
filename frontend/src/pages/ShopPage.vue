@@ -14,7 +14,8 @@ const router = useRouter();
 const overlayOpen = computed(() => ['checkout', 'summary'].includes(store.state.step));
 
 // Escape closes the panel: the form is dropped, the summary goes back to the form.
-const closeOverlay = () => (store.state.step === 'checkout' ? store.commit('reset') : store.dispatch('backToCheckout'));
+const closeOverlay = () =>
+  store.dispatch(store.state.step === 'checkout' ? 'cancelCheckout' : 'backToCheckout');
 
 // The address mirrors the state: /?transaction=<id> while the result is shown, / in any other step.
 const showStepInAddress = () => {

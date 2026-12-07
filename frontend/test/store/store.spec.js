@@ -7,6 +7,9 @@ const card = { number: '4242 4242 4242 4242', expiry: '12/30', cvc: '123', holde
 const form = { name: 'Ana', email: 'ana@test.com', phone: '3123332222', address: 'Street 1', city: 'Bogota' };
 const pending = { id: 't1', status: 'PENDING' };
 
+// Puts the store in a given state without going through the actions.
+const setState = (changes) => store.replaceState({ ...store.state, ...changes });
+
 let store;
 let products;
 let orders;
@@ -30,17 +33,25 @@ describe('products', () => {
     products.fetchProducts.mockResolvedValue([product]);
     await store.dispatch('loadProducts');
     expect(store.state.products).toEqual([product]);
+    expect(store.state.productsError).toBeNull();
+  });
+
+  it('keeps the error of the products when loading fails', async () => {
+    products.fetchProducts.mockRejectedValue(new Error('down'));
+    await store.dispatch('loadProducts');
+    expect(store.state.productsError).toBe('down');
     expect(store.state.error).toBeNull();
   });
 
-  it('keeps the error when loading fails', async () => {
-    products.fetchProducts.mockRejectedValue(new Error('down'));
+  it('does not clear the error of another request when the products arrive', async () => {
+    setState({ error: 'Transaction "x" was not found' });
+    products.fetchProducts.mockResolvedValue([product]);
     await store.dispatch('loadProducts');
-    expect(store.state.error).toBe('down');
+    expect(store.state.error).toBe('Transaction "x" was not found');
   });
 
   it('finds the selected product', () => {
-    store.commit('patch', { products: [product], selection: { productId: 'p1', quantity: 1 } });
+    setState({ products: [product], selection: { productId: 'p1', quantity: 1 } });
     expect(store.getters.selectedProduct).toEqual(product);
   });
 });
@@ -60,13 +71,22 @@ describe('checkout', () => {
 
     await store.dispatch('submitCheckout', { card, form });
 
-    expect(orders.createCustomer).toHaveBeenCalledWith({ name: 'Ana', email: 'ana@test.com', phone: '3123332222' });
+    expect(orders.createCustomer).toHaveBeenCalledWith({
+      name: 'Ana',
+      email: 'ana@test.com',
+      phone: '3123332222',
+    });
     expect(orders.createOrder).toHaveBeenCalledWith({
       customerId: 'c1',
       items: [{ productId: 'p1', quantity: 2 }],
       delivery: { address: 'Street 1', city: 'Bogota' },
     });
-    expect(store.state).toMatchObject({ step: 'summary', cardToken: 'tok_1', order: { id: 'o1' }, loading: false });
+    expect(store.state).toMatchObject({
+      step: 'summary',
+      cardToken: 'tok_1',
+      order: { id: 'o1' },
+      loading: false,
+    });
   });
 
   it('stays in the checkout and shows the error when something fails', async () => {
@@ -77,14 +97,19 @@ describe('checkout', () => {
   });
 
   it('goes back to the checkout from the summary', () => {
-    store.commit('patch', { step: 'summary', error: 'old' });
+    setState({ step: 'summary', error: 'old' });
     store.dispatch('backToCheckout');
     expect(store.state).toMatchObject({ step: 'checkout', error: null });
+  });
+
+  it('cancels the checkout and drops the progress', () => {
+    store.dispatch('cancelCheckout');
+    expect(store.state).toMatchObject({ step: 'products', selection: null });
   });
 });
 
 describe('payment', () => {
-  beforeEach(() => store.commit('patch', { step: 'summary', order: { id: 'o1' }, cardToken: 'tok_1' }));
+  beforeEach(() => setState({ step: 'summary', order: { id: 'o1' }, cardToken: 'tok_1' }));
 
   it('creates the transaction, discards the token and watches until it is approved', async () => {
     orders.createTransaction.mockResolvedValue(pending);
@@ -102,7 +127,11 @@ describe('payment', () => {
   it('discards the token and shows the error when the payment cannot be created', async () => {
     orders.createTransaction.mockRejectedValue(new Error('Out of stock'));
     await store.dispatch('pay');
-    expect(store.state).toMatchObject({ step: 'summary', cardToken: null, error: 'Out of stock' });
+    expect(store.state).toMatchObject({
+      step: 'summary',
+      cardToken: null,
+      error: 'Out of stock',
+    });
   });
 
   it('keeps trying when a check fails and gives up after a while', async () => {
@@ -153,13 +182,17 @@ describe('loadTransaction', () => {
   it('shows the error and keeps the step when the transaction cannot be read', async () => {
     orders.fetchTransaction.mockRejectedValue(new Error('Transaction "x" was not found'));
     await store.dispatch('loadTransaction', 'x');
-    expect(store.state).toMatchObject({ step: 'products', loading: false, error: 'Transaction "x" was not found' });
+    expect(store.state).toMatchObject({
+      step: 'products',
+      loading: false,
+      error: 'Transaction "x" was not found',
+    });
   });
 });
 
 describe('resume and finish', () => {
   it('resumes the watch after a refresh with a pending payment', async () => {
-    store.commit('patch', { step: 'result', transaction: pending });
+    setState({ step: 'result', transaction: pending });
     orders.fetchTransaction.mockResolvedValue({ id: 't1', status: 'APPROVED' });
     store.dispatch('resume');
     await jest.advanceTimersByTimeAsync(3000);
@@ -174,7 +207,7 @@ describe('resume and finish', () => {
 
   it('starts again and reloads the products', async () => {
     products.fetchProducts.mockResolvedValue([product]);
-    store.commit('patch', { step: 'result', transaction: { id: 't1', status: 'APPROVED' }, cardToken: 'tok' });
+    setState({ step: 'result', transaction: { id: 't1', status: 'APPROVED' }, cardToken: 'tok' });
     await store.dispatch('finish');
     expect(store.state).toMatchObject({ step: 'products', transaction: null, order: null, cardToken: null });
     expect(products.fetchProducts).toHaveBeenCalled();

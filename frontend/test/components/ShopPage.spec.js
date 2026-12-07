@@ -48,9 +48,12 @@ describe('ShopPage', () => {
   });
 
   it('discards the form with Escape', async () => {
-    const { wrapper, mutations } = await render({ step: 'checkout', selection: { productId: 'p1', quantity: 1 } });
+    const { wrapper, actions } = await render({
+      step: 'checkout',
+      selection: { productId: 'p1', quantity: 1 },
+    });
     await wrapper.find('[role="dialog"]').trigger('keydown.esc');
-    expect(mutations.reset).toHaveBeenCalled();
+    expect(actions.cancelCheckout).toHaveBeenCalled();
     wrapper.unmount();
   });
 
@@ -63,7 +66,10 @@ describe('ShopPage', () => {
   });
 
   it('shows only the result at the end', async () => {
-    const { wrapper } = await render({ step: 'result', transaction: { id: 't1', status: 'APPROVED', amount: money(3) } });
+    const { wrapper } = await render({
+      step: 'result',
+      transaction: { id: 't1', status: 'APPROVED', amount: money(3) },
+    });
     expect(wrapper.text()).toContain('Payment approved');
     expect(wrapper.text()).not.toContain('Choose your plush');
     wrapper.unmount();
@@ -89,11 +95,11 @@ describe('ShopPage', () => {
       const { wrapper, router, store } = await render();
       expect(router.currentRoute.value.query).toEqual({});
 
-      store.commit('patch', { step: 'result', transaction });
+      store.commit('setState', { step: 'result', transaction });
       await flushPromises();
       expect(router.currentRoute.value.query).toEqual({ transaction: 't1' });
 
-      store.commit('patch', { step: 'products', transaction: null });
+      store.commit('setState', { step: 'products', transaction: null });
       await flushPromises();
       expect(router.currentRoute.value.query).toEqual({});
       wrapper.unmount();

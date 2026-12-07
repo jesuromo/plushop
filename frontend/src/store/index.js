@@ -1,5 +1,6 @@
 import { createStore } from 'vuex';
-import { initialProgress, loadProgress, saveProgress } from './progress';
+import { loadProgress, saveProgress } from './progress';
+import mutations from './mutations';
 import products from './actions/products';
 import checkout from './actions/checkout';
 import payment from './actions/payment';
@@ -9,6 +10,7 @@ export const store = createStore({
   state: () => ({
     ...loadProgress(),
     products: [],
+    productsError: null,
     loading: false,
     error: null,
     cardToken: null, // single-use token of the card, only in memory
@@ -19,10 +21,7 @@ export const store = createStore({
     selectedProduct: (state) => state.products.find((product) => product.id === state.selection?.productId),
   },
 
-  mutations: {
-    patch: (state, changes) => Object.assign(state, changes),
-    reset: (state) => Object.assign(state, initialProgress(), { error: null, cardToken: null, stillProcessing: false }),
-  },
+  mutations,
 
   actions: { ...products, ...checkout, ...payment },
 

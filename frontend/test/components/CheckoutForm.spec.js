@@ -3,8 +3,8 @@ import CheckoutForm from '../../src/components/CheckoutForm.vue';
 import { fakeStore, products } from '../helpers/fakeStore';
 
 const render = () => {
-  const { store, actions, mutations } = fakeStore({ products, selection: { productId: 'p1', quantity: 2 } });
-  return { wrapper: mount(CheckoutForm, { global: { plugins: [store] } }), actions, mutations };
+  const { store, actions } = fakeStore({ products, selection: { productId: 'p1', quantity: 2 } });
+  return { wrapper: mount(CheckoutForm, { global: { plugins: [store] } }), actions };
 };
 
 const field = (wrapper, autocomplete) => wrapper.find(`input[autocomplete="${autocomplete}"]`);
@@ -57,13 +57,19 @@ describe('CheckoutForm', () => {
     expect(wrapper.findAll('small.error')).toHaveLength(0);
     expect(actions.submitCheckout.mock.calls[0][1]).toEqual({
       card: { number: '4242 4242 4242 4242', expiry: '12/99', cvc: '123', holder: 'Test Card' },
-      form: { name: 'Ana Perez', email: 'ana@test.com', phone: '3123332222', address: 'Street 1', city: 'Bogota' },
+      form: {
+        name: 'Ana Perez',
+        email: 'ana@test.com',
+        phone: '3123332222',
+        address: 'Street 1',
+        city: 'Bogota',
+      },
     });
   });
 
-  it('cancels by resetting the progress', async () => {
-    const { wrapper, mutations } = render();
+  it('cancels the checkout', async () => {
+    const { wrapper, actions } = render();
     await wrapper.find('button.secondary').trigger('click');
-    expect(mutations.reset).toHaveBeenCalled();
+    expect(actions.cancelCheckout).toHaveBeenCalled();
   });
 });

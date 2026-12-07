@@ -25,7 +25,10 @@ describe('App', () => {
   });
 
   it('marks the steps already done', async () => {
-    const wrapper = await render({ step: 'result', transaction: { id: 't1', status: 'APPROVED', amount: money(3) } });
+    const wrapper = await render({
+      step: 'result',
+      transaction: { id: 't1', status: 'APPROVED', amount: money(3) },
+    });
     expect(wrapper.find('.steps .active').text()).toBe('Result');
     expect(wrapper.findAll('.steps .done')).toHaveLength(3);
   });

@@ -1,4 +1,4 @@
-import { validateCheckout } from '../../src/utils/validation';
+import { isValidQuantity, validateCheckout } from '../../src/utils/validation';
 
 const validCard = { number: '4242 4242 4242 4242', expiry: '12/99', cvc: '123', holder: 'Test Card' };
 const validForm = {
@@ -33,7 +33,9 @@ describe('validateCheckout', () => {
   });
 
   it('rejects a name with numbers', () => {
-    expect(validateCheckout(validCard, { ...validForm, name: 'Jesus 2' }).name).toBe('Numbers are not allowed');
+    expect(validateCheckout(validCard, { ...validForm, name: 'Jesus 2' }).name).toBe(
+      'Numbers are not allowed',
+    );
   });
 
   it('rejects a wrong email', () => {
@@ -42,12 +44,25 @@ describe('validateCheckout', () => {
 
   it('accepts only phones with 7 to 15 digits', () => {
     expect(validateCheckout(validCard, { ...validForm, phone: '123456' }).phone).toBe('Enter 7 to 15 digits');
-    expect(validateCheckout(validCard, { ...validForm, phone: '1'.repeat(16) }).phone).toBe('Enter 7 to 15 digits');
+    expect(validateCheckout(validCard, { ...validForm, phone: '1'.repeat(16) }).phone).toBe(
+      'Enter 7 to 15 digits',
+    );
     expect(validateCheckout(validCard, { ...validForm, phone: '1234567' }).phone).toBeUndefined();
     expect(validateCheckout(validCard, { ...validForm, phone: '1'.repeat(15) }).phone).toBeUndefined();
   });
 
   it('rejects a cvc that does not have 3 digits', () => {
     expect(validateCheckout({ ...validCard, cvc: '12' }, validForm).cvc).toBe('3 digits');
+  });
+});
+
+describe('isValidQuantity', () => {
+  it('accepts a whole number from 1 to the stock', () => {
+    expect(isValidQuantity(1, 3)).toBe(true);
+    expect(isValidQuantity(3, 3)).toBe(true);
+  });
+
+  it('rejects zero, more than the stock, decimals and empty values', () => {
+    [0, 4, 1.5, '', '2', undefined].forEach((quantity) => expect(isValidQuantity(quantity, 3)).toBe(false));
   });
 });

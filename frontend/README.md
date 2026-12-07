@@ -38,7 +38,7 @@ The whole flow is one Vuex store (`src/store/`) with four steps: `products`, `ch
 
 | Folder | Role |
 | --- | --- |
-| `src/store/` | One store: state and mutations (`index.js`), saving the progress (`progress.js`), actions by area (`actions/`). |
+| `src/store/` | One store: state (`index.js`), mutations named after events (`mutations.js`), saving the progress (`progress.js`), actions by area (`actions/`). Components only dispatch actions. |
 | `src/api/` | Calls to the backend (`products.js`, `orders.js`) and to the payment gateway (`gateway.js`). |
 | `src/utils/` | Pure functions: card checks (`card.js`), formatting (`format.js`) and form validation (`validation.js`). |
 | `src/pages/` | `ShopPage.vue`, the only page: it shows the step of the flow and keeps the address in sync. |

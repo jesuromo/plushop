@@ -2,6 +2,7 @@
 import { reactive } from 'vue';
 import { useStore } from 'vuex';
 import { formatMoney } from '../utils/format';
+import { isValidQuantity } from '../utils/validation';
 
 const store = useStore();
 const quantities = reactive({});
@@ -15,7 +16,8 @@ const buy = (product) =>
 <template>
   <section>
     <h2>Choose your plush</h2>
-    <p v-if="!store.state.products.length && !store.state.error">Loading products...</p>
+    <p v-if="store.state.productsError" class="error" role="alert">{{ store.state.productsError }}</p>
+    <p v-else-if="!store.state.products.length">Loading products...</p>
     <div class="grid">
       <article v-for="product in store.state.products" :key="product.id" class="card">
         <div class="image">
@@ -37,12 +39,16 @@ const buy = (product) =>
         </p>
         <label v-if="product.stock > 0">
           Quantity
-          <input v-model.number="quantities[product.id]" type="number" min="1" :max="product.stock" :placeholder="1" />
+          <input
+            v-model.number="quantities[product.id]"
+            type="number"
+            min="1"
+            step="1"
+            :max="product.stock"
+            :placeholder="1"
+          />
         </label>
-        <button
-          :disabled="product.stock === 0 || quantityOf(product) < 1 || quantityOf(product) > product.stock"
-          @click="buy(product)"
-        >
+        <button :disabled="!isValidQuantity(quantityOf(product), product.stock)" @click="buy(product)">
           Pay with credit card
         </button>
       </article>
