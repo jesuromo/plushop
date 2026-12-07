@@ -10,6 +10,8 @@ export interface ChargeRequest {
   /** Single-use token of the card, created by the browser. The card itself never reaches us. */
   cardToken: string;
   installments: number;
+  /** Single-use token of the gateway terms, accepted by the buyer in the browser. */
+  acceptanceToken: string;
 }
 
 /** What the gateway says about a payment at a given moment. */

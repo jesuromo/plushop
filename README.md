@@ -65,7 +65,7 @@ The API listens on `http://localhost:3000`, with its Swagger documentation at `h
 | `POST /orders`                          | Creates an order and returns its price breakdown         |
 | `GET /orders/:orderId`                  | Returns an order                                         |
 | `GET /deliveries/:orderId`              | Returns the delivery of an order                         |
-| `POST /orders/:orderId/transactions`    | Starts a payment attempt with a card token               |
+| `POST /orders/:orderId/transactions`    | Starts a payment attempt with a card token and the terms |
 | `GET /transactions/:transactionId`      | Returns the status of a payment attempt                  |
 
 Details, errors and the payment flow: [`backend/README.md`](backend/README.md).

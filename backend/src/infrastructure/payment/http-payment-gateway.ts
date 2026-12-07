@@ -34,13 +34,6 @@ interface GatewayResponse {
   error?: { type?: unknown };
 }
 
-interface Acceptance {
-  data: {
-    presigned_acceptance: { acceptance_token: string };
-    presigned_personal_data_auth: { acceptance_token: string };
-  };
-}
-
 /** Talks to the payment gateway over HTTP */
 export class HttpPaymentGateway implements PaymentGateway {
   constructor(
@@ -49,33 +42,30 @@ export class HttpPaymentGateway implements PaymentGateway {
   ) {}
 
   charge(request: ChargeRequest): AsyncResult<GatewayPayment, PaymentGatewayError> {
-    return this.acceptanceTokens().andThen(({ acceptance, personalData }) =>
-      this.call<GatewayResponse>(() =>
-        this.http.post<GatewayResponse>(
-          '/transactions',
-          {
-            acceptance_token: acceptance,
-            accept_personal_auth: personalData,
-            amount_in_cents: request.amount.amountInCents,
-            currency: request.amount.currency,
-            signature: this.sign(request),
-            customer_email: request.customerEmail,
-            reference: request.reference,
-            payment_method: { type: 'CARD', token: request.cardToken, installments: request.installments },
-          },
-          { headers: { Authorization: `Bearer ${this.credentials.privateKey}` } },
-        ),
-      )
-        .andThen(toPayment)
-        .map((payment) => {
-          // Only what is needed to follow a payment: never the token, the email or the signature.
-          logger.log(
-            `Charge sent: reference ${request.reference}, amount ${request.amount.amountInCents} ${request.amount.currency}, ` +
-              `installments ${request.installments}. Gateway answered: id ${payment.gatewayTransactionId}, status ${payment.status}`,
-          );
-          return payment;
-        }),
-    );
+    return this.call<GatewayResponse>(() =>
+      this.http.post<GatewayResponse>(
+        '/transactions',
+        {
+          acceptance_token: request.acceptanceToken,
+          amount_in_cents: request.amount.amountInCents,
+          currency: request.amount.currency,
+          signature: this.sign(request),
+          customer_email: request.customerEmail,
+          reference: request.reference,
+          payment_method: { type: 'CARD', token: request.cardToken, installments: request.installments },
+        },
+        { headers: { Authorization: `Bearer ${this.credentials.privateKey}` } },
+      ),
+    )
+      .andThen(toPayment)
+      .map((payment) => {
+        // Only what is needed to follow a payment: never the tokens, the email or the signature.
+        logger.log(
+          `Charge sent: reference ${request.reference}, amount ${request.amount.amountInCents} ${request.amount.currency}, ` +
+            `installments ${request.installments}. Gateway answered: id ${payment.gatewayTransactionId}, status ${payment.status}`,
+        );
+        return payment;
+      });
   }
 
   findPayment(gatewayTransactionId: string): AsyncResult<GatewayPayment, PaymentGatewayError> {
@@ -87,16 +77,6 @@ export class HttpPaymentGateway implements PaymentGateway {
         logger.log(`Payment read: gateway id ${gatewayTransactionId}, status ${payment.status}`);
         return payment;
       });
-  }
-
-  /** The terms the buyer accepts. Each token can be used once, so they are requested for every charge. */
-  private acceptanceTokens(): AsyncResult<{ acceptance: string; personalData: string }, PaymentGatewayError> {
-    return this.call<Acceptance>(() =>
-      this.http.get<Acceptance>(`/merchants/${this.credentials.publicKey}`),
-    ).map(({ data }) => ({
-      acceptance: data.presigned_acceptance.acceptance_token,
-      personalData: data.presigned_personal_data_auth.acceptance_token,
-    }));
   }
 
   private sign({ reference, amount }: ChargeRequest): string {

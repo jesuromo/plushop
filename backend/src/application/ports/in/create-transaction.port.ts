@@ -11,6 +11,8 @@ export interface CreateTransactionInput {
   /** Single-use token of the card, created by the browser. */
   cardToken: string;
   installments: number;
+  /** Token of the gateway terms, accepted by the buyer. */
+  acceptanceToken: string;
 }
 
 export type CreateTransactionError =

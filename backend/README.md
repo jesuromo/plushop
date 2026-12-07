@@ -209,7 +209,10 @@ sequenceDiagram
 
     B->>G: tokenize card (public key)
     G-->>B: single-use card token
-    B->>A: POST /orders/:id/transactions { cardToken }
+    B->>G: read the merchant terms (public key)
+    G-->>B: link and single-use acceptance token
+    Note over B: the buyer accepts the terms
+    B->>A: POST /orders/:id/transactions { cardToken, acceptanceToken }
     A->>D: one atomic write: order -> PAYMENT_IN_PROGRESS, create transaction, take stock
     A->>G: charge (private key, signed amount)
     G-->>A: PENDING + gateway id
@@ -266,7 +269,7 @@ Interactive documentation (Swagger UI) is served at `/docs`, and the OpenAPI doc
 | `POST /orders` | Create an order and return its price breakdown | `201` | `400`, `404` customer or product, `409` not enough stock |
 | `GET /orders/:orderId` | One order with its breakdown | `200` | `400`, `404` |
 | `GET /deliveries/:orderId` | Delivery of an order (address, status, items) | `200` | `400`, `404` |
-| `POST /orders/:orderId/transactions` | Start a payment attempt with a card token | `201` (pending) | `400`, `404`, `409` paid, in progress or out of stock, `422` refused by the gateway, `502` gateway not answering |
+| `POST /orders/:orderId/transactions` | Start a payment attempt with a card token and the accepted terms | `201` (pending) | `400`, `404`, `409` paid, in progress or out of stock, `422` refused by the gateway, `502` gateway not answering |
 | `GET /transactions/:transactionId` | Status of an attempt; completes it if the gateway has finished | `200` | `400`, `404`, `502` |
 
 ## Configuration
@@ -341,5 +344,3 @@ The latest results are in [the main README](../README.md#test-coverage).
   outcome, but nothing resolves it automatically (see [Future improvements](../README.md#future-improvements)).
 - **One currency.** `Money` carries the currency, but only `COP` is accepted.
 - **No authentication.** The API is public by design for this exercise; ids are unguessable UUIDs.
-- **Terms acceptance.** The backend sends the gateway's acceptance tokens on behalf of the buyer. A real
-  deployment should show the terms in the frontend and send the buyer's explicit acceptance.

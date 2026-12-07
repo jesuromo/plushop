@@ -16,12 +16,7 @@ describe('HttpPaymentGateway', () => {
     customerEmail: 'ana@example.com',
     cardToken: 'tok_1',
     installments: 1,
-  };
-  const merchant = {
-    data: {
-      presigned_acceptance: { acceptance_token: 'acc' },
-      presigned_personal_data_auth: { acceptance_token: 'pers' },
-    },
+    acceptanceToken: 'acc',
   };
 
   /** A gateway whose HTTP layer answers with the given replies, in order, and records what it received. */
@@ -44,11 +39,8 @@ describe('HttpPaymentGateway', () => {
   afterEach(() => jest.restoreAllMocks());
 
   describe('charge', () => {
-    it('gets fresh acceptance tokens and creates the transaction with a signed request', async () => {
-      const { gateway, received } = build(
-        { status: 200, data: merchant },
-        { status: 201, data: { data: { id: 'gw-1', status: 'PENDING' } } },
-      );
+    it('creates the transaction with the accepted terms and a signed request', async () => {
+      const { gateway, received } = build({ status: 201, data: { data: { id: 'gw-1', status: 'PENDING' } } });
 
       const payment = unwrap(await gateway.charge(request));
 
@@ -57,12 +49,12 @@ describe('HttpPaymentGateway', () => {
         status: 'PENDING',
         data: { data: { id: 'gw-1', status: 'PENDING' } },
       });
-      const [merchantCall, chargeCall] = received;
-      expect(merchantCall.url).toBe('/merchants/pub_test');
+      expect(received).toHaveLength(1);
+      const [chargeCall] = received;
+      expect(chargeCall.url).toBe('/transactions');
       expect(chargeCall.headers.Authorization).toBe('Bearer prv_test');
       expect(JSON.parse(chargeCall.data as string)).toEqual({
         acceptance_token: 'acc',
-        accept_personal_auth: 'pers',
         amount_in_cents: 9_800_000,
         currency: 'COP',
         signature: createHash('sha256').update('tx-19800000COPsecret').digest('hex'),
@@ -74,13 +66,10 @@ describe('HttpPaymentGateway', () => {
 
     it('logs the parameters of the charge and the answer, never the token, the email or the signature', async () => {
       const info = jest.spyOn(Logger.prototype, 'log').mockImplementation(() => undefined);
-      const { gateway } = build(
-        { status: 200, data: merchant },
-        {
-          status: 201,
-          data: { data: { id: 'gw-1', status: 'PENDING', payment_method: { token: 'tok_1' } } },
-        },
-      );
+      const { gateway } = build({
+        status: 201,
+        data: { data: { id: 'gw-1', status: 'PENDING', payment_method: { token: 'tok_1' } } },
+      });
 
       unwrap(await gateway.charge(request));
 
@@ -95,10 +84,10 @@ describe('HttpPaymentGateway', () => {
     });
 
     it('reports a request refused by the gateway without exposing its details', async () => {
-      const { gateway } = build(
-        { status: 200, data: merchant },
-        { status: 422, data: { error: { type: 'INPUT_VALIDATION_ERROR', messages: { token: ['secret'] } } } },
-      );
+      const { gateway } = build({
+        status: 422,
+        data: { error: { type: 'INPUT_VALIDATION_ERROR', messages: { token: ['secret'] } } },
+      });
 
       expect(unwrapError(await gateway.charge(request))).toEqual({
         type: 'GATEWAY_REJECTED',
@@ -108,10 +97,10 @@ describe('HttpPaymentGateway', () => {
 
     it('logs what the gateway answered, but nothing of the request', async () => {
       const error = logged();
-      const { gateway } = build(
-        { status: 200, data: merchant },
-        { status: 401, data: { error: { type: 'UNAUTHORIZED', reason: 'Invalid key' } } },
-      );
+      const { gateway } = build({
+        status: 401,
+        data: { error: { type: 'UNAUTHORIZED', reason: 'Invalid key' } },
+      });
 
       await gateway.charge(request);
 
@@ -123,22 +112,12 @@ describe('HttpPaymentGateway', () => {
     });
 
     it('reports a refusal without a known type by its HTTP status', async () => {
-      const { gateway } = build({ status: 200, data: merchant }, { status: 401 });
+      const { gateway } = build({ status: 401 });
 
       expect(unwrapError(await gateway.charge(request))).toEqual({
         type: 'GATEWAY_REJECTED',
         reason: 'HTTP 401',
       });
-    });
-
-    it('does not charge when the acceptance tokens cannot be read', async () => {
-      const { gateway, received } = build({ status: 500 });
-
-      expect(unwrapError(await gateway.charge(request))).toEqual({
-        type: 'GATEWAY_UNAVAILABLE',
-        reason: 'HTTP 500',
-      });
-      expect(received).toHaveLength(1);
     });
   });
 

@@ -12,7 +12,12 @@ import { Result } from '../../shared/result';
 import { CreateTransactionUseCase } from './create-transaction.use-case';
 
 describe('CreateTransactionUseCase', () => {
-  const input = { orderId: 'order-01', cardToken: 'tok_1', installments: 3 };
+  const input = {
+    orderId: 'order-01',
+    cardToken: 'tok_1',
+    installments: 3,
+    acceptanceToken: 'acc_1',
+  };
 
   const build = (order = buildOrder(), stock = 3) => {
     const orders = new OrderInMemoryRepository([order]);
@@ -57,6 +62,7 @@ describe('CreateTransactionUseCase', () => {
         customerEmail: 'ana@example.com',
         cardToken: 'tok_1',
         installments: 3,
+        acceptanceToken: 'acc_1',
       },
     ]);
   });

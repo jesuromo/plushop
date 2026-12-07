@@ -62,8 +62,11 @@ describe('Transactions API', () => {
     orders.orders.set(id, buildOrder({ id }));
     return id;
   };
+  const accepted = { acceptanceToken: 'acc.test.token' };
   const pay = (id: string, body: object = { cardToken: 'tok_test_123' }) =>
-    request(app.getHttpServer()).post(`/orders/${id}/transactions`).send(body);
+    request(app.getHttpServer())
+      .post(`/orders/${id}/transactions`)
+      .send({ ...accepted, ...body });
   const read = (path: string) => request(app.getHttpServer()).get(path);
 
   it('starts a payment attempt that stays pending, and refuses a second one', async () => {
@@ -77,7 +80,7 @@ describe('Transactions API', () => {
       gatewayTransactionId: 'gw-1',
       amount: { amountInCents: 9_800_000, currency: 'COP' },
     });
-    expect(gateway.charges[0]).toMatchObject({ cardToken: 'tok_test_123', installments: 2 });
+    expect(gateway.charges[0]).toMatchObject({ cardToken: 'tok_test_123', installments: 2, ...accepted });
 
     await pay(id, { cardToken: 'tok_test_456' }).expect(409);
     expect(gateway.charges).toHaveLength(1);
@@ -134,7 +137,9 @@ describe('Transactions API', () => {
     const id = addOrder('15');
 
     await pay('not-a-uuid').expect(400);
-    await pay(id, {}).expect(400);
+    await request(app.getHttpServer()).post(`/orders/${id}/transactions`).send({}).expect(400);
+    await pay(id, { acceptanceToken: 'bad token!' }).expect(400);
+    await pay(id, { acceptanceToken: undefined }).expect(400);
     await pay(id, { cardToken: 'bad token!' }).expect(400);
     await pay(id, { cardToken: 'tok_test_123', installments: 0 }).expect(400);
     await pay(id, { cardToken: 'tok_test_123', amount: 1 }).expect(400);
