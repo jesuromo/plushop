@@ -92,6 +92,7 @@ export class CreateTransactionUseCase implements CreateTransactionPort {
           customerEmail: customer.properties.email,
           cardToken: input.cardToken,
           installments: input.installments,
+          acceptanceToken: input.acceptanceToken,
         }),
       ).then((answer): Promise<Outcome> =>
         answer.match(

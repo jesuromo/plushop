@@ -29,17 +29,22 @@ export class TransactionsController {
 
   @Post('orders/:orderId/transactions')
   @ApiCreatedResponse({ type: TransactionResponse, description: 'The payment attempt, still pending' })
-  @ApiBadRequestResponse({ description: 'Invalid order id or card token' })
+  @ApiBadRequestResponse({ description: 'Invalid order id, card token or acceptance token' })
   @ApiNotFoundResponse({ description: 'The order does not exist' })
   @ApiConflictResponse({ description: 'The order is already paid or has a payment in progress' })
   @ApiUnprocessableEntityResponse({ description: 'The gateway refused the payment request' })
   @ApiBadGatewayResponse({ description: 'The gateway did not answer' })
   async create(
     @Param() { orderId }: OrderIdParams,
-    @Body() { cardToken, installments }: CreateTransactionRequest,
+    @Body() { cardToken, installments, acceptanceToken }: CreateTransactionRequest,
   ): Promise<TransactionResponse> {
     return (
-      await this.createTransaction.execute({ orderId, cardToken, installments: installments ?? 1 })
+      await this.createTransaction.execute({
+        orderId,
+        cardToken,
+        installments: installments ?? 1,
+        acceptanceToken,
+      })
     ).match(
       (transaction) => {
         const { id, status } = transaction.properties;

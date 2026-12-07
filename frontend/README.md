@@ -53,7 +53,12 @@ The whole flow is one Vuex store (`src/store/`) with four steps: `products`, `ch
 - The card form is a modal and the summary is a bottom sheet over the same dark layer, with a short animation.
 - The card is sent by the browser straight to the payment gateway, which returns a single-use token. Only the
   token is sent to our API. The card and the token are never saved in the browser storage.
+- Before paying, the summary shows the terms of the gateway (a link read from the gateway with the public key).
+  They must be accepted; their single-use token goes to the API with the payment.
 - The progress (step, selection, delivery data, order and payment) is kept in `localStorage`, so a refresh
   resumes where the user was, including a payment that is still being processed.
-- Known gap: a refresh while the payment request is still waiting for its response is not recovered yet (see
-  [Future improvements](../README.md#future-improvements)).
+- A refresh while the payment request is still waiting for its response is recovered: a `paying` marker is saved
+  before the request, and on start the page reads the order (`GET /orders/:id`). The API writes the attempt on the
+  order before it calls the gateway, so `lastTransactionId` leads to the result page. The order is read twice, 3 s
+  apart, in case the request had not reached the API yet. While the request is on its way the browser also asks
+  before leaving the page (`beforeunload`; some mobile browsers skip it).

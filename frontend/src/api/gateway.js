@@ -19,3 +19,12 @@ export async function tokenizeCard({ number, expiry, cvc, holder }) {
   });
   return body.data.id;
 }
+
+// The terms of the gateway that the customer must accept before paying.
+export async function fetchAcceptance() {
+  const body = await send(`${GATEWAY_URL}/merchants/${GATEWAY_PUBLIC_KEY}`).catch(() => {
+    throw new Error('The payment gateway is not available. Please try again later.');
+  });
+  const terms = body.data.presigned_acceptance;
+  return { acceptanceToken: terms.acceptance_token, acceptancePermalink: terms.permalink };
+}
