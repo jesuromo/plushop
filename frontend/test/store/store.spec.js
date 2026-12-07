@@ -94,7 +94,7 @@ describe('payment', () => {
     expect(orders.createTransaction).toHaveBeenCalledWith('o1', 'tok_1');
     expect(store.state).toMatchObject({ step: 'result', cardToken: null, loading: false });
 
-    await jest.advanceTimersByTimeAsync(2000);
+    await jest.advanceTimersByTimeAsync(3000);
     expect(store.state.transaction.status).toBe('APPROVED');
     expect(store.state.stillProcessing).toBe(false);
   });
@@ -110,9 +110,9 @@ describe('payment', () => {
     orders.fetchTransaction.mockRejectedValue(new Error('network'));
 
     await store.dispatch('pay');
-    await jest.advanceTimersByTimeAsync(30 * 2000);
+    await jest.advanceTimersByTimeAsync(10 * 3000);
 
-    expect(orders.fetchTransaction).toHaveBeenCalledTimes(30);
+    expect(orders.fetchTransaction).toHaveBeenCalledTimes(10);
     expect(store.state.stillProcessing).toBe(true);
   });
 
@@ -121,8 +121,39 @@ describe('payment', () => {
     orders.fetchTransaction.mockResolvedValue({ id: 't1', status: 'DECLINED' });
     await store.dispatch('pay');
     store.dispatch('watchTransaction');
-    await jest.advanceTimersByTimeAsync(2000);
+    await jest.advanceTimersByTimeAsync(3000);
     expect(orders.fetchTransaction).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('loadTransaction', () => {
+  it('opens the result of a payment that already ended', async () => {
+    orders.fetchTransaction.mockResolvedValue({ id: 't1', status: 'DECLINED' });
+    await store.dispatch('loadTransaction', 't1');
+    expect(orders.fetchTransaction).toHaveBeenCalledWith('t1');
+    expect(store.state).toMatchObject({ step: 'result', loading: false, error: null });
+    expect(store.state.transaction.status).toBe('DECLINED');
+  });
+
+  it('keeps asking every 3 seconds while the payment is pending', async () => {
+    orders.fetchTransaction
+      .mockResolvedValueOnce(pending)
+      .mockResolvedValueOnce(pending)
+      .mockResolvedValueOnce({ id: 't1', status: 'APPROVED' });
+    await store.dispatch('loadTransaction', 't1');
+    expect(store.state.transaction.status).toBe('PENDING');
+
+    await jest.advanceTimersByTimeAsync(3000);
+    expect(store.state.transaction.status).toBe('PENDING');
+    await jest.advanceTimersByTimeAsync(3000);
+    expect(store.state.transaction.status).toBe('APPROVED');
+    expect(orders.fetchTransaction).toHaveBeenCalledTimes(3);
+  });
+
+  it('shows the error and keeps the step when the transaction cannot be read', async () => {
+    orders.fetchTransaction.mockRejectedValue(new Error('Transaction "x" was not found'));
+    await store.dispatch('loadTransaction', 'x');
+    expect(store.state).toMatchObject({ step: 'products', loading: false, error: 'Transaction "x" was not found' });
   });
 });
 
@@ -131,13 +162,13 @@ describe('resume and finish', () => {
     store.commit('patch', { step: 'result', transaction: pending });
     orders.fetchTransaction.mockResolvedValue({ id: 't1', status: 'APPROVED' });
     store.dispatch('resume');
-    await jest.advanceTimersByTimeAsync(2000);
+    await jest.advanceTimersByTimeAsync(3000);
     expect(store.state.transaction.status).toBe('APPROVED');
   });
 
   it('does nothing when there is no pending payment', async () => {
     store.dispatch('resume');
-    await jest.advanceTimersByTimeAsync(2000);
+    await jest.advanceTimersByTimeAsync(3000);
     expect(orders.fetchTransaction).not.toHaveBeenCalled();
   });
 

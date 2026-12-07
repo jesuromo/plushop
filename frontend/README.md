@@ -1,6 +1,6 @@
 # Frontend
 
-Vue 3 + Vuex 4, built with Vite. Plain JavaScript, no router and no UI library.
+Vue 3 + Vuex 4 + Vue Router 4, built with Vite. Plain JavaScript, no UI library.
 
 ## Run locally
 
@@ -22,8 +22,8 @@ npm run test:cov     # with coverage, fails below 80%
 ```
 
 Jest 29 with jsdom and `@vue/test-utils` (the Vue packages for Jest need version 29). `src/config.js` reads
-`import.meta.env`, which only Vite understands, so the tests replace it with `test/config.js`. Only `main.js` and
-`config.js` are left out of the coverage. The results are in the [root README](../README.md#test-coverage).
+`import.meta.env`, which only Vite understands, so the tests replace it with `test/config.js`. Only `main.js`, `router.js`
+and `config.js` are left out of the coverage. The results are in the [root README](../README.md#test-coverage).
 
 ## Deploy
 
@@ -41,10 +41,15 @@ The whole flow is one Vuex store (`src/store/`) with four steps: `products`, `ch
 | `src/store/` | One store: state and mutations (`index.js`), saving the progress (`progress.js`), actions by area (`actions/`). |
 | `src/api/` | Calls to the backend (`products.js`, `orders.js`) and to the payment gateway (`gateway.js`). |
 | `src/utils/` | Pure functions: card checks (`card.js`), formatting (`format.js`) and form validation (`validation.js`). |
+| `src/pages/` | `ShopPage.vue`, the only page: it shows the step of the flow and keeps the address in sync. |
 | `src/components/` | One component per step, and `OverlayPanel.vue` for the modal and the bottom sheet. |
 | `src/styles/` | One CSS file per area. |
 | `test/` | Jest tests, mirroring `src/`. |
 
+- The result of a payment has its own address, `/?transaction=<id>` (a query string on the same path, so the static
+  hosting needs no special rule). The page reads the transaction from the API; while it is `PENDING` the API asks the
+  payment gateway and the page asks again every 3 seconds, up to 10 times, and then offers "Check again". The address
+  follows the state: it is written when the result appears and cleared when the user goes back to the products.
 - The card form is a modal and the summary is a bottom sheet over the same dark layer, with a short animation.
 - The card is sent by the browser straight to the payment gateway, which returns a single-use token. Only the
   token is sent to our API. The card and the token are never saved in the browser storage.

@@ -2,10 +2,10 @@ import { createStore } from 'vuex';
 
 export function fakeStore(state = {}) {
   const actions = {};
-  ['loadProducts', 'startCheckout', 'backToCheckout', 'submitCheckout', 'pay', 'watchTransaction', 'resume', 'finish'].forEach(
+  ['loadProducts', 'startCheckout', 'backToCheckout', 'submitCheckout', 'pay', 'loadTransaction', 'watchTransaction', 'resume', 'finish'].forEach(
     (name) => (actions[name] = jest.fn()),
   );
-  const mutations = { reset: jest.fn() };
+  const mutations = { reset: jest.fn(), patch: (current, changes) => Object.assign(current, changes) };
   const store = createStore({
     state: () => ({
       step: 'products',

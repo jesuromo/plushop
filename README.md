@@ -10,7 +10,7 @@ Product page → Card / Delivery info → Summary → Final status → Product p
 
 | Folder      | Stack                                   |
 | ----------- | --------------------------------------- |
-| `frontend/` | Vue 3 + Vite + Vuex 4 + Jest (SPA)      |
+| `frontend/` | Vue 3 + Vite + Vuex 4 + Vue Router + Jest (SPA) |
 | `backend/`  | NestJS 11 (Hexagonal + ROP) + Jest      |
 | `infra/`    | OpenTofu / Terraform (HCL)              |
 
@@ -77,7 +77,7 @@ Jest, with a minimum of 80% enforced. Run with `npm --prefix backend run test:co
 | Package    | Tests | Statements | Branches | Functions | Lines  |
 | ---------- | ----- | ---------- | -------- | --------- | ------ |
 | `backend/` | 235   | 99.78%     | 86.75%   | 99.29%    | 99.88% |
-| `frontend/`| 90    | 99.61%     | 98.98%   | 98.59%    | 99.55% |
+| `frontend/`| 100   | 98.91%     | 99.01%   | 95.94%    | 98.77% |
 
 ## Future improvements
 

@@ -1,7 +1,7 @@
 import { createTransaction, fetchTransaction } from '../../api/orders';
 
-const POLL_EVERY_MS = 2000;
-const MAX_POLLS = 30;
+const POLL_EVERY_MS = 3000;
+const MAX_POLLS = 10;
 
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 let polling = false;
@@ -18,6 +18,20 @@ export default {
     } finally {
       // The token can be used once, so a new one is needed for any other attempt.
       commit('patch', { loading: false, cardToken: null });
+    }
+  },
+
+  // Opens the result of a payment from its id (the address /?transaction=<id>).
+  async loadTransaction({ commit, dispatch }, transactionId) {
+    commit('patch', { loading: true, error: null });
+    try {
+      const transaction = await fetchTransaction(transactionId);
+      commit('patch', { transaction, step: 'result', stillProcessing: false });
+      dispatch('watchTransaction');
+    } catch (error) {
+      commit('patch', { error: error.message });
+    } finally {
+      commit('patch', { loading: false });
     }
   },
 
