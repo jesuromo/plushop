@@ -96,6 +96,7 @@
       }
     },
     "testEnvironment": "node",
+    "restoreMocks": true,
     "setupFiles": [
       "<rootDir>/test/setup-env.ts"
     ]

@@ -11,7 +11,6 @@ export type GatewayData = Record<string, unknown>;
 export interface TransactionProperties {
   id: string;
   orderId: string;
-  /** What was charged in this attempt. */
   amount: Money;
   status: TransactionStatus;
   gatewayTransactionId?: string;

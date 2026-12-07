@@ -1,39 +1,18 @@
-import { Currency, Money } from './money';
+import { cop, dollars } from '../../test/utils/money';
+import { unwrapError } from '../../test/utils/result';
+import { Money } from './money';
 
 describe('Money', () => {
-  const cop = (amountInCents: number) =>
-    Money.create(amountInCents, 'COP').match(
-      (money) => money,
-      (error) => {
-        throw new Error(error.type);
-      },
-    );
-
-  const errorOf = (result: ReturnType<typeof Money.create>) =>
-    result.match(
-      () => undefined,
-      (error) => error,
-    );
-
   it('creates an amount in a supported currency', () => {
-    expect(cop(150000)).toMatchObject({
-      amountInCents: 150000,
-      currency: 'COP',
-    });
+    expect(cop(150000)).toMatchObject({ amountInCents: 150000, currency: 'COP' });
   });
 
   it('rejects unsupported currencies', () => {
-    expect(errorOf(Money.create(100, 'XXX'))).toEqual({
-      type: 'UNSUPPORTED_CURRENCY',
-      currency: 'XXX',
-    });
+    expect(unwrapError(Money.create(100, 'XXX'))).toEqual({ type: 'UNSUPPORTED_CURRENCY', currency: 'XXX' });
   });
 
   it.each([-1, 10.5, Number.NaN, Number.MAX_SAFE_INTEGER + 1])('rejects the invalid amount %p', (amount) => {
-    expect(errorOf(Money.create(amount, 'COP'))).toEqual({
-      type: 'INVALID_AMOUNT',
-      amount,
-    });
+    expect(unwrapError(Money.create(amount, 'COP'))).toEqual({ type: 'INVALID_AMOUNT', amount });
   });
 
   it('adds amounts of the same currency', () => {
@@ -41,10 +20,7 @@ describe('Money', () => {
   });
 
   it('does not add amounts of different currencies', () => {
-    // Only COP exists today, so another currency has to be forced.
-    const other = { amountInCents: 50, currency: 'USD' as Currency } as Money;
-
-    expect(errorOf(cop(100).add(other))).toEqual({
+    expect(unwrapError(cop(100).add(dollars(50)))).toEqual({
       type: 'CURRENCY_MISMATCH',
       expected: 'COP',
       received: 'USD',
@@ -56,9 +32,6 @@ describe('Money', () => {
   });
 
   it.each([-1, 1.5])('rejects the invalid quantity %p', (quantity) => {
-    expect(errorOf(cop(100).multiply(quantity))).toEqual({
-      type: 'INVALID_AMOUNT',
-      amount: quantity,
-    });
+    expect(unwrapError(cop(100).multiply(quantity))).toEqual({ type: 'INVALID_AMOUNT', amount: quantity });
   });
 });

@@ -5,10 +5,7 @@ import { Fees } from '../../domain/pricing/pricing';
 import { Money, MoneyError } from '../../shared/money';
 import { AsyncResult } from '../../shared/async-result';
 
-/**
- * Reads SERVICE_FEE and DELIVERY_FEE (COP, minor units). An adapter that asks another service for the fees
- * can use these values as its fallback.
- */
+/** Reads SERVICE_FEE and DELIVERY_FEE (COP, minor units). */
 @Injectable()
 export class EnvFeesProvider implements FeesProvider {
   constructor(private readonly config: ConfigService) {}

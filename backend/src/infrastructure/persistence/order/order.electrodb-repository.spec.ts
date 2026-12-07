@@ -49,8 +49,8 @@ describe('OrderElectroDbRepository', () => {
   });
 
   it.each([
-    ['waiting for a payment attempt', (order = buildOrder()) => unwrap(order.startPayment('tx-1', now))],
-    ['paid', (order = buildOrder()) => unwrap(unwrap(order.startPayment('tx-1', now)).markPaid('tx-1', now))],
+    ['waiting for a payment attempt', () => unwrap(buildOrder().startPayment('tx-1', now))],
+    ['paid', () => unwrap(unwrap(buildOrder().startPayment('tx-1', now)).markPaid('tx-1', now))],
   ])('keeps the payment state of an order %s', async (_state, build) => {
     const order = build();
     unwrap(await repository.create(order));

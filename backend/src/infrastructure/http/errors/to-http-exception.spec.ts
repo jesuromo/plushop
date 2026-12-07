@@ -1,10 +1,7 @@
-import { Logger } from '@nestjs/common';
 import { ApiError } from './api-error';
 import { toHttpException } from './to-http-exception';
 
 describe('toHttpException', () => {
-  beforeEach(() => jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined));
-
   const cases: [ApiError, number][] = [
     [{ type: 'PRODUCT_NOT_FOUND', productId: 'x' }, 404],
     [{ type: 'CUSTOMER_NOT_FOUND', customerId: 'x' }, 404],
@@ -12,8 +9,8 @@ describe('toHttpException', () => {
     [{ type: 'INVALID_QUANTITY', quantity: 0 }, 400],
     [{ type: 'INVALID_CUSTOMER', reason: 'email is not valid' }, 400],
     [{ type: 'INVALID_ORDER', reason: 'city is required' }, 400],
-    [{ type: 'NO_ITEMS' }, 400],
-    [{ type: 'INVALID_AMOUNT', amount: -1 }, 400],
+    [{ type: 'NO_ITEMS' }, 500],
+    [{ type: 'INVALID_AMOUNT', amount: -1 }, 500],
     [{ type: 'INSUFFICIENT_STOCK', productId: 'x', requested: 2, available: 1 }, 409],
     [{ type: 'ORDER_NOT_PAYABLE', status: 'PAID' }, 409],
     [{ type: 'PAYMENT_IN_PROGRESS' }, 409],

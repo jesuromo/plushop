@@ -35,8 +35,7 @@ describe('HttpPaymentGateway', () => {
     return { received, gateway: new HttpPaymentGateway(http, credentials) };
   };
 
-  const logged = () => jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
-  afterEach(() => jest.restoreAllMocks());
+  const logged = () => jest.spyOn(Logger.prototype, 'error');
 
   describe('charge', () => {
     it('creates the transaction with the accepted terms and a signed request', async () => {
@@ -65,7 +64,7 @@ describe('HttpPaymentGateway', () => {
     });
 
     it('logs the parameters of the charge and the answer, never the token, the email or the signature', async () => {
-      const info = jest.spyOn(Logger.prototype, 'log').mockImplementation(() => undefined);
+      const info = jest.spyOn(Logger.prototype, 'log');
       const { gateway } = build({
         status: 201,
         data: { data: { id: 'gw-1', status: 'PENDING', payment_method: { token: 'tok_1' } } },
@@ -123,7 +122,7 @@ describe('HttpPaymentGateway', () => {
 
   describe('findPayment', () => {
     it('logs the id and the status of the payment it reads', async () => {
-      const info = jest.spyOn(Logger.prototype, 'log').mockImplementation(() => undefined);
+      const info = jest.spyOn(Logger.prototype, 'log');
       const { gateway } = build({ status: 200, data: { data: { id: 'gw-1', status: 'APPROVED' } } });
 
       unwrap(await gateway.findPayment('gw-1'));

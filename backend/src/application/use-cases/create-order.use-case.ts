@@ -1,11 +1,8 @@
 import { Injectable } from '@nestjs/common';
-import { Customer } from '../../domain/customer/customer';
-import { CustomerError } from '../../domain/customer/customer.errors';
 import { Order } from '../../domain/order/order';
 import { OrderError } from '../../domain/order/order.errors';
 import { OrderItem } from '../../domain/order/order-item';
 import { PricingError } from '../../domain/pricing/pricing';
-import { Product } from '../../domain/product/product';
 import { ProductError } from '../../domain/product/product.errors';
 import { AsyncResult } from '../../shared/async-result';
 import { MoneyError } from '../../shared/money';
@@ -19,7 +16,7 @@ import { OrderRepository } from '../ports/out/order.repository';
 import { PersistenceError } from '../ports/out/persistence.error';
 import { ProductRepository } from '../ports/out/product.repository';
 
-/** Prices an order and checks the stock. The stock is only taken when the order is paid. */
+/** Prices an order and checks the stock. The stock is only taken when a payment attempt starts. */
 @Injectable()
 export class CreateOrderUseCase implements CreateOrderPort {
   constructor(
@@ -34,10 +31,8 @@ export class CreateOrderUseCase implements CreateOrderPort {
   execute(input: CreateOrderInput): AsyncResult<Order, CreateOrderError> {
     return this.customerRepository
       .findById(input.customerId)
-      .andThen((customer): Result<Customer, CustomerError> =>
-        customer
-          ? Result.ok(customer)
-          : Result.err({ type: 'CUSTOMER_NOT_FOUND', customerId: input.customerId }),
+      .andThen((customer) =>
+        Result.fromNullable(customer, { type: 'CUSTOMER_NOT_FOUND', customerId: input.customerId }),
       )
       .andThen(() => this.loadItems(input.items))
       .andThen((items) => this.buildOrder(input, items))
@@ -51,9 +46,7 @@ export class CreateOrderUseCase implements CreateOrderPort {
       requested.map(({ productId, quantity }) =>
         this.productRepository
           .findById(productId)
-          .andThen((product): Result<Product, ProductError> =>
-            product ? Result.ok(product) : Result.err({ type: 'PRODUCT_NOT_FOUND', productId }),
-          )
+          .andThen((product) => Result.fromNullable(product, { type: 'PRODUCT_NOT_FOUND', productId }))
           .andThen((product) => product.ensureAvailable(quantity))
           .map((product): OrderItem => ({ productId, quantity, unitPrice: product.properties.price })),
       ),

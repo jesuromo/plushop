@@ -339,8 +339,14 @@ The latest results are in [the main README](../README.md#test-coverage).
 
 ## Known limitations
 
-- **Pending attempts without an answer.** If the gateway does not respond when charging, the transaction stays
-  `PENDING` and the order stays reserved. Reading the transaction resolves it once the gateway knows the
-  outcome, but nothing resolves it automatically (see [Future improvements](../README.md#future-improvements)).
+- **Pending attempts without a gateway id stay blocked.** If the gateway does not answer the charge (timeout,
+  `5xx`), or the gateway id cannot be saved after a successful charge, the transaction stays `PENDING` without
+  `gatewayTransactionId`. Reading it cannot ask the gateway, so the order stays `PAYMENT_IN_PROGRESS` with its stock
+  taken and no new attempt is accepted. The fix is to search the gateway by the `reference` (our transaction id) with
+  `GET /transactions?reference=...` (private key) and, if nothing is found after a few minutes, close the attempt
+  as `ERROR` and release the order. It belongs with the scheduled reconciliation in
+  [Future improvements](../README.md#future-improvements).
+- **Pending attempts are resolved on read.** A pending transaction with a gateway id is only updated when someone
+  reads it; nothing resolves it automatically.
 - **One currency.** `Money` carries the currency, but only `COP` is accepted.
 - **No authentication.** The API is public by design for this exercise; ids are unguessable UUIDs.

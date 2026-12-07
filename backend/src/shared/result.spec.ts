@@ -24,6 +24,13 @@ describe('Result', () => {
     expect(mapper).not.toHaveBeenCalled();
   });
 
+  it('turns a missing value into the given error', () => {
+    expect(Result.fromNullable(1, 'missing')).toEqual(Result.ok(1));
+    expect(Result.fromNullable(0, 'missing')).toEqual(Result.ok(0));
+    expect(Result.fromNullable(null, 'missing')).toEqual(Result.err('missing'));
+    expect(Result.fromNullable(undefined, 'missing')).toEqual(Result.err('missing'));
+  });
+
   it('combines a list of successes into a single success', () => {
     expect(Result.all([Result.ok(1), Result.ok(2)])).toEqual(Result.ok([1, 2]));
     expect(Result.all([])).toEqual(Result.ok([]));

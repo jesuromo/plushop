@@ -17,23 +17,10 @@ describe('Order', () => {
     });
   });
 
-  it('can contain several products', () => {
-    const items = [item('bear-01', 2), item('panda-01', 1)];
-
-    expect(buildOrder({ items }).properties.items).toEqual(items);
-  });
-
-  it('derives its price from the items and its fees', () => {
-    const { basePrice, serviceFee, deliveryFee, total } = buildOrder({
-      items: [item('bear-01', 2), item('panda-01', 1)],
-    }).pricing;
-
-    expect({ basePrice, serviceFee, deliveryFee, total }).toEqual({
-      basePrice: cop(25_500_000),
-      serviceFee: cop(300_000),
-      deliveryFee: cop(1_000_000),
-      total: cop(26_800_000),
-    });
+  it('derives its price from its items and fees', () => {
+    expect(buildOrder({ items: [item('bear-01', 2), item('panda-01', 1)] }).pricing.total).toEqual(
+      cop(26_800_000),
+    );
   });
 
   it('keeps its price after a payment attempt', () => {

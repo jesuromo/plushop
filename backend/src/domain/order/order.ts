@@ -6,7 +6,7 @@ import { OrderItem } from './order-item';
 /** Payable, being paid by an attempt (a transaction), or paid. A failed attempt makes it payable again. */
 export type OrderStatus = 'PENDING_PAYMENT' | 'PAYMENT_IN_PROGRESS' | 'PAID';
 
-/** PENDING until the order is paid, then ASSIGNED. Later steps (shipped, delivered) fit here. */
+/** PENDING until the order is paid, then ASSIGNED. */
 export type DeliveryStatus = 'PENDING' | 'ASSIGNED';
 
 export interface Delivery {

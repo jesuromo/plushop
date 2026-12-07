@@ -85,4 +85,7 @@ Jest, with a minimum of 80% enforced. Run with `npm --prefix backend run test:co
   and today it is only resolved when someone reads it. Planned: an endpoint for the gateway events (checksum check,
   then the payment is read again with the existing use case) and a scheduled job (EventBridge Scheduler and Lambda)
   for the old `PENDING` transactions. Not built because the sandbox account of this exercise is shared and accepts a
-  single events URL per environment.
+  single events URL per environment. The same job would recover the attempts that never got a gateway id (the
+  charge timed out) by searching the gateway with `GET /transactions?reference=<transaction id>`, releasing the
+  order when nothing is found (see Known limitations in [backend/README.md](backend/README.md#known-limitations)).
+- **Pagination of the catalog.** `GET /products` scans the whole table, which is fine for a small dummy catalog.
