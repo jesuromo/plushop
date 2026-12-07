@@ -12,6 +12,10 @@ input {
 .badge.visa { background: #1a4fa0; }
 .badge.mastercard { background: #d9531e; }
 
+/* A checkbox with its text on the right (the inputs above are full width by default). */
+.check { display: flex; gap: 0.5rem; align-items: flex-start; }
+.check input { width: auto; margin: 0.15rem 0 0; flex-shrink: 0; }
+
 button {
   padding: 0.65rem 1rem; border: 0; border-radius: 0.4rem; background: var(--accent);
   color: white; font-size: 1rem; cursor: pointer;

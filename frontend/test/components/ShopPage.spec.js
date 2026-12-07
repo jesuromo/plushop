@@ -65,6 +65,25 @@ describe('ShopPage', () => {
     wrapper.unmount();
   });
 
+  it('asks before leaving the page only while the payment request is on its way', async () => {
+    const leave = () => {
+      const event = new Event('beforeunload', { cancelable: true });
+      window.dispatchEvent(event);
+      return event.defaultPrevented;
+    };
+    const { wrapper, store } = await render({ step: 'summary', order, paying: true, cardToken: 'tok_1' });
+    expect(leave()).toBe(true);
+
+    store.commit('setState', { paying: false, cardToken: null });
+    await flushPromises();
+    expect(leave()).toBe(false);
+
+    store.commit('setState', { paying: true, cardToken: 'tok_2' });
+    await flushPromises();
+    wrapper.unmount();
+    expect(leave()).toBe(false);
+  });
+
   it('shows only the result at the end', async () => {
     const { wrapper } = await render({
       step: 'result',

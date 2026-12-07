@@ -1,7 +1,6 @@
 import { initialProgress } from './progress';
 
-// Each mutation is one event of the shop, named after what happened. Only actions commit them:
-// components dispatch actions and never commit.
+// Each mutation is one event of the shop, named after what happened.
 export default {
   PRODUCTS_LOADED(state, products) {
     state.products = products;
@@ -23,9 +22,10 @@ export default {
   CHECKOUT_SUBMITTED(state, form) {
     state.form = form;
   },
-  ORDER_CREATED(state, { order, cardToken }) {
+  ORDER_CREATED(state, { order, cardToken, acceptance }) {
     state.order = order;
     state.cardToken = cardToken;
+    state.acceptance = acceptance;
     state.step = 'summary';
   },
 
@@ -41,14 +41,19 @@ export default {
     state.loading = false;
   },
 
-  // The card token can be used only once.
-  CARD_TOKEN_USED(state) {
+  // Saved in the browser before the payment request is sent, so a refresh knows it was on its way.
+  PAYMENT_STARTED(state) {
+    state.paying = true;
+  },
+  // The card token and the acceptance token can be used only once.
+  PAYMENT_REQUEST_ENDED(state) {
+    state.paying = false;
     state.cardToken = null;
+    state.acceptance = null;
   },
   TRANSACTION_RECEIVED(state, transaction) {
     state.transaction = transaction;
     state.step = 'result';
-    state.stillProcessing = false;
   },
   TRANSACTION_UPDATED(state, transaction) {
     state.transaction = transaction;
@@ -64,6 +69,7 @@ export default {
     Object.assign(state, initialProgress(), {
       error: null,
       cardToken: null,
+      acceptance: null,
       stillProcessing: false,
     });
   },

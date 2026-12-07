@@ -14,6 +14,7 @@ export const store = createStore({
     loading: false,
     error: null,
     cardToken: null, // single-use token of the card, only in memory
+    acceptance: null, // single-use token and link of the gateway terms, only in memory
     stillProcessing: false,
   }),
 

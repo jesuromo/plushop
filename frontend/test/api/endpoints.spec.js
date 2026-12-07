@@ -1,5 +1,11 @@
-import { tokenizeCard } from '../../src/api/gateway';
-import { createCustomer, createOrder, createTransaction, fetchTransaction } from '../../src/api/orders';
+import { fetchAcceptance, tokenizeCard } from '../../src/api/gateway';
+import {
+  createCustomer,
+  createOrder,
+  createTransaction,
+  fetchOrder,
+  fetchTransaction,
+} from '../../src/api/orders';
 import { fetchProducts } from '../../src/api/products';
 
 const lastCall = () => {
@@ -30,12 +36,15 @@ describe('API endpoints', () => {
     expect(lastCall()).toMatchObject({ url: 'http://api.test/orders', body: { customerId: 'c1' } });
   });
 
-  it('creates a transaction with the card token', async () => {
-    await createTransaction('o1', 'tok_1');
-    expect(lastCall()).toMatchObject({
-      url: 'http://api.test/orders/o1/transactions',
-      body: { cardToken: 'tok_1' },
-    });
+  it('creates a transaction with the card token and the accepted terms', async () => {
+    const payment = { cardToken: 'tok_1', acceptanceToken: 'acc_1' };
+    await createTransaction('o1', payment);
+    expect(lastCall()).toMatchObject({ url: 'http://api.test/orders/o1/transactions', body: payment });
+  });
+
+  it('fetches an order', async () => {
+    await fetchOrder('o1');
+    expect(lastCall().url).toBe('http://api.test/orders/o1');
   });
 
   it('fetches a transaction', async () => {
@@ -69,5 +78,28 @@ describe('tokenizeCard', () => {
       .fn()
       .mockResolvedValue({ ok: false, json: () => Promise.resolve({ error: 'secret detail' }) });
     await expect(tokenizeCard(card)).rejects.toThrow('The payment gateway did not accept the card');
+  });
+});
+
+describe('fetchAcceptance', () => {
+  it('reads the terms of the merchant with the public key', async () => {
+    const merchant = {
+      data: {
+        presigned_acceptance: { acceptance_token: 'acc_1', permalink: 'https://gateway.test/terms.pdf' },
+      },
+    };
+    global.fetch = jest.fn().mockResolvedValue({ ok: true, json: () => Promise.resolve(merchant) });
+    await expect(fetchAcceptance()).resolves.toEqual({
+      acceptanceToken: 'acc_1',
+      acceptancePermalink: 'https://gateway.test/terms.pdf',
+    });
+    expect(fetch.mock.calls[0][0]).toBe('http://gateway.test/merchants/pub_test_key');
+  });
+
+  it('hides the detail of the gateway error', async () => {
+    global.fetch = jest
+      .fn()
+      .mockResolvedValue({ ok: false, json: () => Promise.resolve({ error: 'secret detail' }) });
+    await expect(fetchAcceptance()).rejects.toThrow('The payment gateway is not available');
   });
 });

@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, ref, watch } from 'vue';
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useStore } from 'vuex';
 import CheckoutForm from '../components/CheckoutForm.vue';
@@ -31,6 +31,23 @@ watch(
   () => [store.state.step, store.state.transaction?.id],
   () => started.value && showStepInAddress(),
 );
+
+// While the payment request is on its way (the card token is only in memory, so after a refresh it is gone), the
+// browser asks before the page is closed or refreshed.
+const paymentOnItsWay = computed(() => store.state.paying && Boolean(store.state.cardToken));
+const askBeforeLeaving = (event) => {
+  event.preventDefault();
+  event.returnValue = '';
+};
+watch(
+  paymentOnItsWay,
+  (onItsWay) => {
+    if (onItsWay) window.addEventListener('beforeunload', askBeforeLeaving);
+    else window.removeEventListener('beforeunload', askBeforeLeaving);
+  },
+  { immediate: true },
+);
+onUnmounted(() => window.removeEventListener('beforeunload', askBeforeLeaving));
 
 onMounted(async () => {
   store.dispatch('loadProducts');

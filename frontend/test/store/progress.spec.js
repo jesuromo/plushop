@@ -23,12 +23,26 @@ describe('progress', () => {
     saveProgress(fakeStore);
     listener(
       {},
-      { ...initialProgress(), step: 'checkout', cardToken: 'tok_secret', products: [{ id: 'p1' }] },
+      {
+        ...initialProgress(),
+        step: 'checkout',
+        cardToken: 'tok_secret',
+        acceptance: { acceptanceToken: 'acc_secret' },
+        products: [{ id: 'p1' }],
+      },
     );
 
     const saved = JSON.parse(localStorage.getItem('plushop'));
     expect(saved.step).toBe('checkout');
-    expect(Object.keys(saved).sort()).toEqual(['form', 'order', 'selection', 'step', 'transaction']);
+    expect(Object.keys(saved).sort()).toEqual([
+      'form',
+      'order',
+      'paying',
+      'selection',
+      'step',
+      'transaction',
+    ]);
     expect(localStorage.getItem('plushop')).not.toContain('tok_secret');
+    expect(localStorage.getItem('plushop')).not.toContain('acc_secret');
   });
 });

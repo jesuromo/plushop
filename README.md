@@ -86,6 +86,3 @@ Jest, with a minimum of 80% enforced. Run with `npm --prefix backend run test:co
   then the payment is read again with the existing use case) and a scheduled job (EventBridge Scheduler and Lambda)
   for the old `PENDING` transactions. Not built because the sandbox account of this exercise is shared and accepts a
   single events URL per environment.
-- **Recovery of a refresh during a payment.** If the page is refreshed while the payment request waits for its
-  response, the browser loses the transaction. Planned: save a marker before the call and let the API return the
-  transaction of an order.

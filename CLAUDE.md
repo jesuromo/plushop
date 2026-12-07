@@ -64,14 +64,19 @@ barrel files). Layout of `frontend/src`: `api/` (http, products, orders, gateway
 actions, actions commit the event mutations (`PRODUCTS_LOADED`, `ORDER_CREATED`, `TRANSACTION_RECEIVED`...).
 
 The card goes from the browser straight to the gateway (public key) and only the token reaches the API; neither is
-persisted. Progress is kept in `localStorage`. The card form is a modal and the summary a bottom sheet
+persisted. Before paying, the summary shows the gateway terms (read by the browser from `/merchants/<public key>`);
+the checkbox is required and its single-use `acceptanceToken` goes with `POST /orders/:id/transactions`. Only the
+mandatory gateway fields are implemented (no personal data authorization). Progress is kept in `localStorage`. The card form is a modal and the summary a bottom sheet
 (`OverlayPanel.vue`, one persistent layer; the panel is replaced and animated when the step changes).
 
 The result page is `/?transaction=<id>` (no infra change: same path, only a query string). Vuex stays the source of
 truth; `ShopPage.vue` mirrors the transaction id in the address with `router.replace` and, if the address has one,
 dispatches `loadTransaction(id)` on start. The API does the work (`GET /transactions/:id` reads the database, asks the
 gateway if `PENDING`, settles atomically). The store polls every 3 s, 10 tries, then "Check again" (`payment.js`).
-This does not close the refresh gap while `POST /orders/:id/transactions` is waiting: the id does not exist yet.
+A refresh while `POST /orders/:id/transactions` is waiting is recovered by `recoverPayment` (`payment.js`): the
+persisted `paying` marker makes `resume` read `GET /orders/:id` (two reads, 3 s apart) and open `lastTransactionId`,
+which the API writes atomically with the reservation before calling the gateway. `ShopPage.vue` adds a
+`beforeunload` warning while the request is on its way (best effort, mobile may skip it).
 
 Tests: Jest 29 (the Vue packages need it, the backend uses 30), jsdom, `@vue/test-utils`. `src/config.js` is replaced by
 `test/config.js` (it reads `import.meta.env`, only Vite understands it). Only `main.js`, `router.js` and `config.js` are
@@ -116,9 +121,5 @@ the status in the body). It would need an `eventsSecret` field in `/plushop/gate
 `POST /transactions` is not the webhook (it only redirects the customer's browser).
 
 Pending, in this order:
-1. Refresh in the middle of a payment: if the page is refreshed while `pay()` waits for the response, the
-   transaction is not saved in the browser and stays `PENDING` in the backend (stock reserved) while the user pays
-   again with a new order. Needs a marker before the call and a way to find the transaction of an order (check first
-   whether the backend already lets you look it up). Add a Jest test when it is done.
-2. Optional: the "Payment read" log repeats every 2 s while a payment is pending; log only when the status changes
+1. Optional: the "Payment read" log repeats every 2 s while a payment is pending; log only when the status changes
    if it is too noisy.

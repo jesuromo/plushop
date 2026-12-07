@@ -6,6 +6,10 @@ const product = { id: 'p1', name: 'Dragon', stock: 3 };
 const card = { number: '4242 4242 4242 4242', expiry: '12/30', cvc: '123', holder: 'Test Card' };
 const form = { name: 'Ana', email: 'ana@test.com', phone: '3123332222', address: 'Street 1', city: 'Bogota' };
 const pending = { id: 't1', status: 'PENDING' };
+const acceptance = {
+  acceptanceToken: 'acc_1',
+  acceptancePermalink: 'https://gateway.test/terms.pdf',
+};
 
 // Puts the store in a given state without going through the actions.
 const setState = (changes) => store.replaceState({ ...store.state, ...changes });
@@ -64,8 +68,9 @@ describe('checkout', () => {
     expect(store.state.selection).toEqual({ productId: 'p1', quantity: 2 });
   });
 
-  it('tokenizes the card, creates customer and order, and goes to the summary', async () => {
+  it('tokenizes the card, gets the terms, creates customer and order, and goes to the summary', async () => {
     gateway.tokenizeCard.mockResolvedValue('tok_1');
+    gateway.fetchAcceptance.mockResolvedValue(acceptance);
     orders.createCustomer.mockResolvedValue({ id: 'c1' });
     orders.createOrder.mockResolvedValue({ id: 'o1' });
 
@@ -84,6 +89,7 @@ describe('checkout', () => {
     expect(store.state).toMatchObject({
       step: 'summary',
       cardToken: 'tok_1',
+      acceptance,
       order: { id: 'o1' },
       loading: false,
     });
@@ -91,6 +97,7 @@ describe('checkout', () => {
 
   it('stays in the checkout and shows the error when something fails', async () => {
     gateway.tokenizeCard.mockRejectedValue(new Error('The payment gateway did not accept the card'));
+    gateway.fetchAcceptance.mockResolvedValue(acceptance);
     await store.dispatch('submitCheckout', { card, form });
     expect(store.state).toMatchObject({ step: 'checkout', loading: false, form });
     expect(store.state.error).toBe('The payment gateway did not accept the card');
@@ -109,19 +116,37 @@ describe('checkout', () => {
 });
 
 describe('payment', () => {
-  beforeEach(() => setState({ step: 'summary', order: { id: 'o1' }, cardToken: 'tok_1' }));
+  beforeEach(() => setState({ step: 'summary', order: { id: 'o1' }, cardToken: 'tok_1', acceptance }));
 
-  it('creates the transaction, discards the token and watches until it is approved', async () => {
+  it('creates the transaction with the accepted terms, discards the tokens and watches until it is approved', async () => {
     orders.createTransaction.mockResolvedValue(pending);
     orders.fetchTransaction.mockResolvedValue({ id: 't1', status: 'APPROVED' });
 
     await store.dispatch('pay');
-    expect(orders.createTransaction).toHaveBeenCalledWith('o1', 'tok_1');
-    expect(store.state).toMatchObject({ step: 'result', cardToken: null, loading: false });
+    expect(orders.createTransaction).toHaveBeenCalledWith('o1', {
+      cardToken: 'tok_1',
+      acceptanceToken: 'acc_1',
+    });
+    expect(store.state).toMatchObject({ step: 'result', cardToken: null, acceptance: null, loading: false });
 
     await jest.advanceTimersByTimeAsync(3000);
     expect(store.state.transaction.status).toBe('APPROVED');
     expect(store.state.stillProcessing).toBe(false);
+  });
+
+  it('marks the payment as on its way in the browser before the request is sent', async () => {
+    let savedWhenSent;
+    orders.createTransaction.mockImplementation(() => {
+      savedWhenSent = JSON.parse(localStorage.getItem('plushop')).paying;
+      return Promise.resolve(pending);
+    });
+    orders.fetchTransaction.mockResolvedValue({ id: 't1', status: 'APPROVED' });
+
+    await store.dispatch('pay');
+
+    expect(savedWhenSent).toBe(true);
+    expect(store.state.paying).toBe(false);
+    expect(JSON.parse(localStorage.getItem('plushop')).paying).toBe(false);
   });
 
   it('discards the token and shows the error when the payment cannot be created', async () => {
@@ -130,6 +155,7 @@ describe('payment', () => {
     expect(store.state).toMatchObject({
       step: 'summary',
       cardToken: null,
+      acceptance: null,
       error: 'Out of stock',
     });
   });
@@ -187,6 +213,55 @@ describe('loadTransaction', () => {
       loading: false,
       error: 'Transaction "x" was not found',
     });
+  });
+});
+
+describe('recoverPayment', () => {
+  // The page was refreshed while the payment request was waiting: the marker and the order survived, the tokens did not.
+  beforeEach(() => setState({ step: 'summary', order: { id: 'o1' }, paying: true }));
+
+  it('opens the attempt that the order points to', async () => {
+    orders.fetchOrder.mockResolvedValue({ id: 'o1', lastTransactionId: 't1' });
+    orders.fetchTransaction.mockResolvedValue({ id: 't1', status: 'APPROVED' });
+
+    store.dispatch('resume');
+    await jest.advanceTimersByTimeAsync(0);
+
+    expect(orders.fetchOrder).toHaveBeenCalledWith('o1');
+    expect(orders.fetchTransaction).toHaveBeenCalledWith('t1');
+    expect(store.state).toMatchObject({ step: 'result', paying: false, loading: false });
+  });
+
+  it('reads the order again in case the request had not reached the API yet', async () => {
+    orders.fetchOrder
+      .mockResolvedValueOnce({ id: 'o1' })
+      .mockResolvedValueOnce({ id: 'o1', lastTransactionId: 't1' });
+    orders.fetchTransaction.mockResolvedValue({ id: 't1', status: 'DECLINED' });
+
+    store.dispatch('resume');
+    await jest.advanceTimersByTimeAsync(3000);
+
+    expect(orders.fetchOrder).toHaveBeenCalledTimes(2);
+    expect(store.state).toMatchObject({ step: 'result', paying: false });
+  });
+
+  it('stays in the summary when the order has no attempt', async () => {
+    orders.fetchOrder.mockResolvedValue({ id: 'o1' });
+
+    store.dispatch('resume');
+    await jest.advanceTimersByTimeAsync(3000);
+
+    expect(orders.fetchOrder).toHaveBeenCalledTimes(2);
+    expect(orders.fetchTransaction).not.toHaveBeenCalled();
+    expect(store.state).toMatchObject({ step: 'summary', paying: false, loading: false });
+  });
+
+  it('shows the error when the order cannot be read', async () => {
+    orders.fetchOrder.mockRejectedValue(new Error('The server did not answer'));
+
+    await store.dispatch('recoverPayment');
+
+    expect(store.state).toMatchObject({ step: 'summary', paying: false, error: 'The server did not answer' });
   });
 });
 
