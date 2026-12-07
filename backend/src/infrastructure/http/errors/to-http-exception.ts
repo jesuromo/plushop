@@ -26,10 +26,6 @@ export function toHttpException(error: ApiError): HttpException {
     case 'INVALID_CUSTOMER':
     case 'INVALID_ORDER':
       return new BadRequestException(error.reason);
-    case 'NO_ITEMS':
-      return new BadRequestException('At least one item is required');
-    case 'INVALID_AMOUNT':
-      return new BadRequestException('The amount is not valid');
     case 'INSUFFICIENT_STOCK':
       return new ConflictException(`Only ${error.available} units are available`);
     case 'ORDER_NOT_PAYABLE':
@@ -49,14 +45,13 @@ export function toHttpException(error: ApiError): HttpException {
       );
     case 'TRANSACTION_NOT_FOUND':
       return new NotFoundException(`Transaction "${error.transactionId}" was not found`);
+    // The request was validated before these could happen: they mean a bug or a bad configuration.
+    case 'INVALID_PRODUCT':
     case 'INVALID_TRANSACTION':
     case 'TRANSACTION_ALREADY_FINALIZED':
-      logger.error(`Unexpected failure: ${JSON.stringify(error)}`);
-      return new InternalServerErrorException();
-    case 'INVALID_PRODUCT':
-      logger.error(`Invalid product: ${error.reason}`);
-      return new InternalServerErrorException();
     case 'UNKNOWN_PAYMENT':
+    case 'NO_ITEMS':
+    case 'INVALID_AMOUNT':
     case 'UNSUPPORTED_CURRENCY':
     case 'CURRENCY_MISMATCH':
       logger.error(`Unexpected failure: ${JSON.stringify(error)}`);

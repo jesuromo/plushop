@@ -1,8 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { Order } from '../../domain/order/order';
-import { OrderError } from '../../domain/order/order.errors';
 import { FinalTransactionStatus, GatewayData, Transaction } from '../../domain/transaction/transaction';
-import { TransactionError } from '../../domain/transaction/transaction.errors';
 import { AsyncResult } from '../../shared/async-result';
 import { Result } from '../../shared/result';
 import { GetTransactionError, GetTransactionPort } from '../ports/in/get-transaction.port';
@@ -12,10 +9,7 @@ import { OrderRepository } from '../ports/out/order.repository';
 import { PaymentGateway } from '../ports/out/payment-gateway';
 import { TransactionRepository } from '../ports/out/transaction.repository';
 
-/**
- * Returns a transaction. While it is pending the gateway is asked how the payment ended, and when it did the
- * transaction, the order and the stock are updated in one atomic write, so reading it is what completes it.
- */
+/** When the gateway reports an outcome, the transaction, the order and the stock are updated in one atomic write. */
 @Injectable()
 export class GetTransactionUseCase implements GetTransactionPort {
   constructor(
@@ -39,8 +33,8 @@ export class GetTransactionUseCase implements GetTransactionPort {
   private find(transactionId: string): AsyncResult<Transaction, GetTransactionError> {
     return this.transactionRepository
       .findById(transactionId)
-      .andThen((transaction): Result<Transaction, TransactionError> =>
-        transaction ? Result.ok(transaction) : Result.err({ type: 'TRANSACTION_NOT_FOUND', transactionId }),
+      .andThen((transaction) =>
+        Result.fromNullable(transaction, { type: 'TRANSACTION_NOT_FOUND', transactionId }),
       );
   }
 
@@ -69,19 +63,13 @@ export class GetTransactionUseCase implements GetTransactionPort {
 
     return this.orderRepository
       .findById(orderId)
-      .andThen((order): Result<Order, OrderError> =>
-        order ? Result.ok(order) : Result.err({ type: 'ORDER_NOT_FOUND', orderId }),
-      )
+      .andThen((order) => Result.fromNullable(order, { type: 'ORDER_NOT_FOUND', orderId }))
       .andThen((order) =>
-        transaction.finalize(status, gatewayData, now).andThen((ended) =>
-          (status === 'APPROVED' ? order.markPaid(id, now) : order.releasePayment(id, now)).map(
-            (settled) => ({
-              ended,
-              settled,
-            }),
-          ),
-        ),
+        transaction.finalize(status, gatewayData, now).andThen((ended) => {
+          const settled = status === 'APPROVED' ? order.markPaid(id, now) : order.releasePayment(id, now);
+          return settled.map((settledOrder) => ({ ended, settledOrder }));
+        }),
       )
-      .andThen(({ ended, settled }) => this.orderPayments.settle(settled, ended).map(() => ended));
+      .andThen(({ ended, settledOrder }) => this.orderPayments.settle(settledOrder, ended).map(() => ended));
   }
 }

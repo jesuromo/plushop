@@ -14,8 +14,6 @@ export class GetOrderUseCase implements GetOrderPort {
   execute(orderId: string): AsyncResult<Order, OrderError | PersistenceError> {
     return this.orderRepository
       .findById(orderId)
-      .andThen((order): Result<Order, OrderError> =>
-        order ? Result.ok(order) : Result.err({ type: 'ORDER_NOT_FOUND', orderId }),
-      );
+      .andThen((order) => Result.fromNullable(order, { type: 'ORDER_NOT_FOUND', orderId }));
   }
 }

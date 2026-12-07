@@ -16,7 +16,7 @@ import { CustomerInMemoryRepository } from './utils/customer.in-memory-repositor
 import { buildOrder } from './utils/order';
 import { OrderPaymentsInMemory } from './utils/order-payments.in-memory';
 import { OrderInMemoryRepository } from './utils/order.in-memory-repository';
-import { FakePaymentGateway } from './utils/payment-gateway.fake';
+import { FakePaymentGateway, gatewayAnswer } from './utils/payment-gateway.fake';
 import { ProductInMemoryRepository } from './utils/product.in-memory-repository';
 import { TransactionInMemoryRepository } from './utils/transaction.in-memory-repository';
 
@@ -24,8 +24,7 @@ describe('Transactions API', () => {
   let app: INestApplication<App>;
   const gateway = new FakePaymentGateway();
   const orders = new OrderInMemoryRepository();
-  const units = new Map([['bear-01', 5]]);
-  const pending = Result.ok({ gatewayTransactionId: 'gw-1', status: 'PENDING' as const, data: {} });
+  const units = new Map<string, number>();
   const newOrderId = (suffix: string) => `3f6c0f1e-8f4e-4b0e-9a57-6f1f4d2b7c${suffix}`;
 
   beforeAll(async () => {
@@ -51,8 +50,10 @@ describe('Transactions API', () => {
   });
 
   beforeEach(() => {
-    gateway.chargeReply = pending;
+    gateway.chargeReply = gatewayAnswer('PENDING');
+    gateway.paymentReply = gatewayAnswer('PENDING');
     gateway.charges.length = 0;
+    units.set('bear-01', 5);
   });
 
   afterAll(() => app.close());
@@ -97,7 +98,7 @@ describe('Transactions API', () => {
         expect((stillPending as { status: string }).status).toBe('PENDING');
       });
 
-    gateway.chargeReply = Result.ok({ gatewayTransactionId: 'gw-1', status: 'APPROVED', data: {} });
+    gateway.paymentReply = gatewayAnswer('APPROVED');
     const approved = await read(`/transactions/${transactionId}`).expect(200);
 
     expect(approved.body).toMatchObject({ id: transactionId, status: 'APPROVED' });
@@ -111,10 +112,9 @@ describe('Transactions API', () => {
   it('allows paying again after the payment was declined', async () => {
     const id = addOrder('13');
     const created = await pay(id).expect(201);
-    gateway.chargeReply = Result.ok({ gatewayTransactionId: 'gw-1', status: 'DECLINED', data: {} });
+    gateway.paymentReply = gatewayAnswer('DECLINED');
 
     await read(`/transactions/${(created.body as { id: string }).id}`).expect(200);
-    gateway.chargeReply = pending;
 
     await pay(id).expect(201);
   });
@@ -130,28 +130,30 @@ describe('Transactions API', () => {
 
     await pay(id).expect(409);
     expect(gateway.charges).toHaveLength(0);
-    units.set('bear-01', 5);
   });
 
-  it('rejects malformed requests', async () => {
-    const id = addOrder('15');
+  it.each<[string, object]>([
+    ['an empty body', { cardToken: undefined, acceptanceToken: undefined }],
+    ['a malformed acceptance token', { acceptanceToken: 'bad token!' }],
+    ['no acceptance token', { acceptanceToken: undefined }],
+    ['a malformed card token', { cardToken: 'bad token!' }],
+    ['zero installments', { cardToken: 'tok_test_123', installments: 0 }],
+    ['a field that is not allowed', { cardToken: 'tok_test_123', amount: 1 }],
+  ])('rejects a payment with %s', async (_case, body) => {
+    await pay(addOrder('15'), body).expect(400);
+  });
 
+  it('rejects malformed ids', async () => {
     await pay('not-a-uuid').expect(400);
-    await request(app.getHttpServer()).post(`/orders/${id}/transactions`).send({}).expect(400);
-    await pay(id, { acceptanceToken: 'bad token!' }).expect(400);
-    await pay(id, { acceptanceToken: undefined }).expect(400);
-    await pay(id, { cardToken: 'bad token!' }).expect(400);
-    await pay(id, { cardToken: 'tok_test_123', installments: 0 }).expect(400);
-    await pay(id, { cardToken: 'tok_test_123', amount: 1 }).expect(400);
     await read('/transactions/not-a-uuid').expect(400);
   });
 
   it('logs the payment events, never the card token', async () => {
-    const log = jest.spyOn(Logger.prototype, 'log').mockImplementation(() => undefined);
+    const log = jest.spyOn(Logger.prototype, 'log');
     const id = addOrder('18');
     const created = await pay(id, { cardToken: 'tok_secret_999' }).expect(201);
     const transactionId = (created.body as { id: string }).id;
-    gateway.chargeReply = Result.ok({ gatewayTransactionId: 'gw-1', status: 'APPROVED', data: {} });
+    gateway.paymentReply = gatewayAnswer('APPROVED');
     await read(`/transactions/${transactionId}`).expect(200);
 
     const lines = log.mock.calls.map(([message]) => String(message));
@@ -162,11 +164,10 @@ describe('Transactions API', () => {
       `Payment attempt finished: transaction ${transactionId}, order ${id}, status APPROVED`,
     );
     expect(lines.join('\n')).not.toContain('tok_secret_999');
-    log.mockRestore();
   });
 
   it('logs the client errors with the request, without the values that were sent', async () => {
-    const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+    const warn = jest.spyOn(Logger.prototype, 'warn');
 
     await pay(addOrder('19'), { cardToken: 'bad token!' }).expect(400);
     await read('/transactions/3f6c0f1e-8f4e-4b0e-9a57-6f1f4d2b7c99').expect(404);
@@ -177,7 +178,6 @@ describe('Transactions API', () => {
       'GET /transactions/3f6c0f1e-8f4e-4b0e-9a57-6f1f4d2b7c99 404: Transaction "3f6c0f1e-8f4e-4b0e-9a57-6f1f4d2b7c99" was not found',
     );
     expect(lines.join('\n')).not.toContain('bad token!');
-    warn.mockRestore();
   });
 
   it('hides what the gateway said when it refuses or does not answer', async () => {
@@ -185,7 +185,6 @@ describe('Transactions API', () => {
     const refused = await pay(addOrder('16')).expect(422);
     expect(refused.text).not.toContain('secret detail');
 
-    jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
     gateway.chargeReply = Result.err({ type: 'GATEWAY_UNAVAILABLE', reason: 'secret detail' });
     const unavailable = await pay(addOrder('17')).expect(502);
     expect(unavailable.text).not.toContain('secret detail');

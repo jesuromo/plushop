@@ -7,6 +7,7 @@ import {
   fetchTransaction,
 } from '../../src/api/orders';
 import { fetchProducts } from '../../src/api/products';
+import { mockFetch } from '../helpers/fakeFetch';
 
 const lastCall = () => {
   const [url, options] = fetch.mock.calls.at(-1);
@@ -15,9 +16,7 @@ const lastCall = () => {
 
 describe('API endpoints', () => {
   beforeEach(() => {
-    global.fetch = jest
-      .fn()
-      .mockResolvedValue({ ok: true, json: () => Promise.resolve({ data: { id: 'tok_1' } }) });
+    mockFetch(true, { data: { id: 'tok_1' } });
   });
 
   it('fetches the products', async () => {
@@ -57,9 +56,7 @@ describe('tokenizeCard', () => {
   const card = { number: '4242 4242 4242 4242', expiry: '12/30', cvc: '123', holder: 'Test Card' };
 
   it('sends the card to the gateway with the public key and returns the token', async () => {
-    global.fetch = jest
-      .fn()
-      .mockResolvedValue({ ok: true, json: () => Promise.resolve({ data: { id: 'tok_1' } }) });
+    mockFetch(true, { data: { id: 'tok_1' } });
     await expect(tokenizeCard(card)).resolves.toBe('tok_1');
     const [url, options] = fetch.mock.calls[0];
     expect(url).toBe('http://gateway.test/tokens/cards');
@@ -74,9 +71,7 @@ describe('tokenizeCard', () => {
   });
 
   it('hides the detail of the gateway error', async () => {
-    global.fetch = jest
-      .fn()
-      .mockResolvedValue({ ok: false, json: () => Promise.resolve({ error: 'secret detail' }) });
+    mockFetch(false, { error: 'secret detail' });
     await expect(tokenizeCard(card)).rejects.toThrow('The payment gateway did not accept the card');
   });
 });
@@ -88,7 +83,7 @@ describe('fetchAcceptance', () => {
         presigned_acceptance: { acceptance_token: 'acc_1', permalink: 'https://gateway.test/terms.pdf' },
       },
     };
-    global.fetch = jest.fn().mockResolvedValue({ ok: true, json: () => Promise.resolve(merchant) });
+    mockFetch(true, merchant);
     await expect(fetchAcceptance()).resolves.toEqual({
       acceptanceToken: 'acc_1',
       acceptancePermalink: 'https://gateway.test/terms.pdf',
@@ -97,9 +92,7 @@ describe('fetchAcceptance', () => {
   });
 
   it('hides the detail of the gateway error', async () => {
-    global.fetch = jest
-      .fn()
-      .mockResolvedValue({ ok: false, json: () => Promise.resolve({ error: 'secret detail' }) });
+    mockFetch(false, { error: 'secret detail' });
     await expect(fetchAcceptance()).rejects.toThrow('The payment gateway is not available');
   });
 });

@@ -5,8 +5,6 @@ describe('readSsmParameter', () => {
   const answer = (value: unknown) =>
     jest.spyOn(SSMClient.prototype, 'send').mockResolvedValue(value as never);
 
-  afterEach(() => jest.restoreAllMocks());
-
   it('asks for the decrypted value', async () => {
     const send = answer({ Parameter: { Value: 'content' } });
 

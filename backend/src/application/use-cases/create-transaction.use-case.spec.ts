@@ -4,7 +4,7 @@ import { FixedClock, SequentialIdGenerator } from '../../../test/utils/fakes';
 import { buildOrder } from '../../../test/utils/order';
 import { OrderPaymentsInMemory } from '../../../test/utils/order-payments.in-memory';
 import { OrderInMemoryRepository } from '../../../test/utils/order.in-memory-repository';
-import { FakePaymentGateway } from '../../../test/utils/payment-gateway.fake';
+import { FakePaymentGateway, gatewayAnswer } from '../../../test/utils/payment-gateway.fake';
 import { unwrap, unwrapError } from '../../../test/utils/result';
 import { TransactionInMemoryRepository } from '../../../test/utils/transaction.in-memory-repository';
 import { AsyncResult } from '../../shared/async-result';
@@ -67,18 +67,24 @@ describe('CreateTransactionUseCase', () => {
     ]);
   });
 
-  it('fails when the order or its customer do not exist', async () => {
-    const { customers, useCase } = build();
+  it('fails when the order does not exist', async () => {
+    const { useCase } = build();
+
+    expect(unwrapError(await useCase.execute({ ...input, orderId: 'unknown' }))).toEqual({
+      type: 'ORDER_NOT_FOUND',
+      orderId: 'unknown',
+    });
+  });
+
+  it('fails when the customer of the order does not exist', async () => {
+    const { customers, gateway, useCase } = build();
     customers.customers.clear();
 
     expect(unwrapError(await useCase.execute(input))).toEqual({
       type: 'CUSTOMER_NOT_FOUND',
       customerId: 'customer-01',
     });
-    expect(unwrapError(await useCase.execute({ ...input, orderId: 'unknown' }))).toEqual({
-      type: 'ORDER_NOT_FOUND',
-      orderId: 'unknown',
-    });
+    expect(gateway.charges).toHaveLength(0);
   });
 
   it('does not charge when the stock ran out', async () => {
@@ -143,16 +149,17 @@ describe('CreateTransactionUseCase', () => {
     expect(storedOrder(orders)).toMatchObject({ status: 'PENDING_PAYMENT', lastTransactionId: 'id-1' });
     expect(units.get('bear-01')).toBe(3);
 
-    gateway.chargeReply = Result.ok({ gatewayTransactionId: 'gw-2', status: 'PENDING', data: {} });
+    gateway.chargeReply = gatewayAnswer('PENDING');
     expect(unwrap(await useCase.execute(input)).properties.id).toBe('id-2');
   });
 
-  it('keeps the attempt pending, the order reserved and the stock taken when the gateway does not answer', async () => {
+  it('keeps the attempt pending without gateway id, the order reserved and the stock taken when the gateway does not answer', async () => {
     const { orders, transactions, gateway, units, useCase } = build();
     gateway.chargeReply = Result.err({ type: 'GATEWAY_UNAVAILABLE', reason: 'ECONNABORTED' });
 
     expect(unwrapError(await useCase.execute(input)).type).toBe('GATEWAY_UNAVAILABLE');
-    expect(transactions.transactions.get('id-1')?.properties.status).toBe('PENDING');
+    const { status, gatewayTransactionId } = transactions.transactions.get('id-1')!.properties;
+    expect({ status, gatewayTransactionId }).toEqual({ status: 'PENDING', gatewayTransactionId: undefined });
     expect(storedOrder(orders)?.status).toBe('PAYMENT_IN_PROGRESS');
     expect(units.get('bear-01')).toBe(2);
   });

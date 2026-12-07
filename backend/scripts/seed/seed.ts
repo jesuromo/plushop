@@ -1,14 +1,11 @@
-import { Logger, Module } from '@nestjs/common';
-import { ConfigModule } from '@nestjs/config';
-import { NestFactory } from '@nestjs/core';
+import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
+import { DynamoDBDocumentClient } from '@aws-sdk/lib-dynamodb';
+import { existsSync } from 'node:fs';
 import { Product } from '../../src/domain/product/product';
-import { PersistenceModule } from '../../src/infrastructure/persistence/persistence.module';
+import { createProductEntity } from '../../src/infrastructure/persistence/product/product.electrodb-entity';
 import { ProductElectroDbRepository } from '../../src/infrastructure/persistence/product/product.electrodb-repository';
 import { Money } from '../../src/shared/money';
 import { SEED_PRODUCTS } from './products.seed-data';
-
-@Module({ imports: [ConfigModule.forRoot({ isGlobal: true }), PersistenceModule] })
-class SeedModule {}
 
 /** Validates the dummy data against the domain rules, failing loudly if any of it is wrong. */
 function buildProducts(): Product[] {
@@ -26,21 +23,26 @@ function buildProducts(): Product[] {
 
 /** Loads the dummy catalog. Running it again restores the original stock. */
 async function seed(): Promise<void> {
-  const logger = new Logger('Seed');
+  if (existsSync('.env')) {
+    process.loadEnvFile('.env');
+  }
+  const table = process.env.PRODUCTS_TABLE;
+  if (!table) {
+    throw new Error('PRODUCTS_TABLE is not set');
+  }
+
   const products = buildProducts();
-  const app = await NestFactory.createApplicationContext(SeedModule);
-  const repository = app.get(ProductElectroDbRepository);
+  const client = DynamoDBDocumentClient.from(new DynamoDBClient({}));
+  const repository = new ProductElectroDbRepository(createProductEntity(client, table));
 
   for (const product of products) {
     (await repository.save(product)).match(
-      () => logger.log(`Saved ${product.properties.id}`),
+      () => console.log(`Saved ${product.properties.id}`),
       (error) => {
         throw new Error(`Could not save ${product.properties.id}`, { cause: error.cause });
       },
     );
   }
-
-  await app.close();
 }
 
 void seed().catch((error: unknown) => {

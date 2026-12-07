@@ -2,21 +2,20 @@ import { FixedClock } from '../../../test/utils/fakes';
 import { buildOrder } from '../../../test/utils/order';
 import { OrderPaymentsInMemory } from '../../../test/utils/order-payments.in-memory';
 import { OrderInMemoryRepository } from '../../../test/utils/order.in-memory-repository';
-import { FakePaymentGateway } from '../../../test/utils/payment-gateway.fake';
+import { FakePaymentGateway, gatewayAnswer } from '../../../test/utils/payment-gateway.fake';
 import { unwrap, unwrapError } from '../../../test/utils/result';
 import { buildTransaction } from '../../../test/utils/transaction';
 import { TransactionInMemoryRepository } from '../../../test/utils/transaction.in-memory-repository';
+import { TransactionInput } from '../../domain/transaction/transaction';
 import { Result } from '../../shared/result';
 import { GetTransactionUseCase } from './get-transaction.use-case';
 
 describe('GetTransactionUseCase', () => {
-  const now = new Date('2026-12-05T10:00:00Z');
-  const answer = (status: 'PENDING' | 'APPROVED' | 'DECLINED' | 'ERROR') =>
-    Result.ok({ gatewayTransactionId: 'gw-1', status, data: { data: { id: 'gw-1', status } } });
+  const createdAt = new Date('2026-12-05T10:00:00Z');
 
   /** An order with an attempt in progress and its stock already taken, like after a payment request. */
-  const build = (transactionOverrides = {}) => {
-    const order = unwrap(buildOrder().startPayment('transaction-01', now));
+  const build = (transactionOverrides: Partial<TransactionInput> = {}) => {
+    const order = unwrap(buildOrder().startPayment('transaction-01', createdAt));
     const orders = new OrderInMemoryRepository([order]);
     const transaction = buildTransaction({ gatewayTransactionId: 'gw-1', ...transactionOverrides });
     const transactions = new TransactionInMemoryRepository();
@@ -44,7 +43,7 @@ describe('GetTransactionUseCase', () => {
 
   it('pays the order and keeps the stock when the gateway approved the payment', async () => {
     const { orders, units, gateway, useCase } = build();
-    gateway.chargeReply = answer('APPROVED');
+    gateway.paymentReply = gatewayAnswer('APPROVED');
 
     const transaction = unwrap(await useCase.execute('transaction-01'));
 
@@ -63,7 +62,7 @@ describe('GetTransactionUseCase', () => {
     'frees the order and gives the stock back when the payment is %s',
     async (status) => {
       const { orders, units, gateway, useCase } = build();
-      gateway.chargeReply = answer(status);
+      gateway.paymentReply = gatewayAnswer(status);
 
       expect(unwrap(await useCase.execute('transaction-01')).properties.status).toBe(status);
       expect(orders.orders.get('order-01')?.properties).toMatchObject({
@@ -75,8 +74,7 @@ describe('GetTransactionUseCase', () => {
   );
 
   it('changes nothing while the gateway still says pending', async () => {
-    const { orders, units, gateway, useCase } = build();
-    gateway.chargeReply = answer('PENDING');
+    const { orders, units, useCase } = build();
 
     expect(unwrap(await useCase.execute('transaction-01')).properties.status).toBe('PENDING');
     expect(orders.orders.get('order-01')?.properties.status).toBe('PAYMENT_IN_PROGRESS');
@@ -95,7 +93,7 @@ describe('GetTransactionUseCase', () => {
 
   it('reports a gateway failure and leaves the transaction pending', async () => {
     const { transactions, gateway, useCase } = build();
-    gateway.chargeReply = Result.err({ type: 'GATEWAY_UNAVAILABLE', reason: 'HTTP 500' });
+    gateway.paymentReply = Result.err({ type: 'GATEWAY_UNAVAILABLE', reason: 'HTTP 500' });
 
     expect(unwrapError(await useCase.execute('transaction-01')).type).toBe('GATEWAY_UNAVAILABLE');
     expect(transactions.transactions.get('transaction-01')?.properties.status).toBe('PENDING');
@@ -103,17 +101,17 @@ describe('GetTransactionUseCase', () => {
 
   it('settles only once when two requests ask at the same time', async () => {
     const { units, gateway, useCase } = build();
-    gateway.chargeReply = answer('DECLINED');
+    gateway.paymentReply = gatewayAnswer('DECLINED');
 
     const results = await Promise.all([useCase.execute('transaction-01'), useCase.execute('transaction-01')]);
 
-    expect(results.map((r) => unwrap(r).properties.status)).toEqual(['DECLINED', 'DECLINED']);
+    expect(results.map((result) => unwrap(result).properties.status)).toEqual(['DECLINED', 'DECLINED']);
     expect(units.get('bear-01')).toBe(3);
   });
 
   it('fails when the order of the transaction is missing', async () => {
     const { orders, gateway, useCase } = build();
-    gateway.chargeReply = answer('APPROVED');
+    gateway.paymentReply = gatewayAnswer('APPROVED');
     orders.orders.clear();
 
     expect(unwrapError(await useCase.execute('transaction-01'))).toEqual({

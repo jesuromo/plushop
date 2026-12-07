@@ -7,8 +7,12 @@ Infrastructure as code for Plushop, written in HCL and applied with [OpenTofu](h
 
 ```
 infra/
-├── main.tf          # wires the modules together
-├── outputs.tf       # API URL, table names, frontend URL and bucket
+├── main.tf                    # wires the modules together
+├── variables.tf               # project name, region, log retention, cors_origin, gateway_origin
+├── versions.tf                # OpenTofu and provider versions, remote state
+├── outputs.tf                 # API URL, table names, frontend URL, bucket and distribution id
+├── backend.hcl.example        # template of the state bucket settings (backend.hcl is ignored)
+├── terraform.tfvars.example   # template of the gateway origin (terraform.tfvars is ignored)
 └── modules/
     ├── database/    # DynamoDB tables
     ├── api/         # Lambda, IAM role and API Gateway
@@ -66,7 +70,7 @@ cp terraform.tfvars.example terraform.tfvars    # then edit gateway_origin
 
 ## Deploy
 
-Package the backend first: OpenTofu zips `backend/build/lambda`, which must exist before `plan`.
+The three one-time steps above must be done before the first apply. Package the backend first: OpenTofu zips `backend/build/lambda`, which must exist before `plan`.
 
 ```bash
 npm run install:all
@@ -77,8 +81,8 @@ tofu -chdir=infra plan
 tofu -chdir=infra apply      # the first apply takes a few minutes: CloudFront creates the distribution
 ```
 
-Then load the dummy products (needs `backend/.env`, see `backend/.env.example`), check the API and publish the
-frontend (next section):
+Then load the dummy products (needs `backend/.env` with your AWS profile and the table names from
+`tofu -chdir=infra output`), check the API and publish the frontend (next section):
 
 ```bash
 npm --prefix backend run seed                  # once; running it again restores the stock
@@ -113,9 +117,6 @@ aws cloudfront create-invalidation --paths "/*" \
 tofu -chdir=infra output -raw frontend_url
 ```
 
-Free tier: CloudFront (1 TB and 10 million requests a month, always free) and the first 1,000 invalidation paths
-a month. S3 storage is free for 12 months and costs cents afterwards.
-
 ## Redeploy after a code change
 
 - **Backend:** `npm test`, `npm --prefix backend run package:lambda` and `tofu -chdir=infra apply`.
@@ -128,3 +129,8 @@ tofu -chdir=infra destroy    # also deletes the tables with their data and the s
 ```
 
 The state bucket is kept. To remove it, empty it first (it is versioned).
+
+## Cost
+
+Free tier: CloudFront (1 TB and 10 million requests a month, always free) and the first 1,000 invalidation paths
+a month. S3 storage is free for 12 months and costs cents afterwards.

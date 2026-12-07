@@ -11,7 +11,6 @@ export class ProductElectroDbRepository implements ProductRepository {
   constructor(private readonly entity: ProductEntity) {}
 
   findAll(): AsyncResult<Product[], PersistenceError> {
-    // TODO: add pagination to this query if the number of products grows.
     return AsyncResult.fromPromise(this.entity.scan.go({ pages: 'all' }), toPersistenceError).andThen(
       ({ data }) => Result.all(data.map((item) => asPersistenceResult(toDomain(item)))),
     );

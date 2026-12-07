@@ -46,7 +46,7 @@ describe('CheckoutForm', () => {
   it('shows the errors and does not continue with invalid data', async () => {
     const { wrapper, actions } = render();
     await wrapper.find('form').trigger('submit');
-    expect(wrapper.findAll('small.error').length).toBeGreaterThan(5);
+    expect(wrapper.findAll('small.error')).toHaveLength(9);
     expect(actions.submitCheckout).not.toHaveBeenCalled();
   });
 

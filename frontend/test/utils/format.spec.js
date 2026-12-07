@@ -35,7 +35,7 @@ describe('formatMoney', () => {
 });
 
 describe('formatPhone', () => {
-  it('groups the digits as 3, 3 and 4', () => {
+  it('groups the digits as 3, 3 and the rest', () => {
     expect(formatPhone('')).toBe('');
     expect(formatPhone('31')).toBe('31');
     expect(formatPhone('3123')).toBe('312 3');

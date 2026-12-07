@@ -1,4 +1,4 @@
-import { INestApplication, Logger } from '@nestjs/common';
+import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { App } from 'supertest/types';
@@ -46,7 +46,6 @@ describe('Products API', () => {
   it('answers 400 for a malformed id', () => get('/products/NOT_VALID!').expect(400));
 
   it('hides internal details when persistence fails', async () => {
-    jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
     jest
       .spyOn(repository, 'findAll')
       .mockReturnValueOnce(

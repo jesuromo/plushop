@@ -18,7 +18,6 @@ export function toDomain(record: OrderRecord): Result<Order, OrderError | Pricin
     ),
   );
 
-  // The base price is not stored: the order derives it from the items.
   const fees = money(record.serviceFeeInCents).andThen((serviceFee) =>
     money(record.deliveryFeeInCents).map((deliveryFee) => ({ serviceFee, deliveryFee })),
   );

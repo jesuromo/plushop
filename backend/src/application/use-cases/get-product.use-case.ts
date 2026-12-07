@@ -14,8 +14,6 @@ export class GetProductUseCase implements GetProductPort {
   execute(productId: string): AsyncResult<Product, ProductError | PersistenceError> {
     return this.productRepository
       .findById(productId)
-      .andThen((product): Result<Product, ProductError> =>
-        product ? Result.ok(product) : Result.err({ type: 'PRODUCT_NOT_FOUND', productId }),
-      );
+      .andThen((product) => Result.fromNullable(product, { type: 'PRODUCT_NOT_FOUND', productId }));
   }
 }

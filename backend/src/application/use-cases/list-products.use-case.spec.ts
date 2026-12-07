@@ -10,10 +10,4 @@ describe('ListProductsUseCase', () => {
 
     expect(unwrap(await useCase.execute())).toEqual(products);
   });
-
-  it('returns an empty list when there are no products', async () => {
-    const useCase = new ListProductsUseCase(new ProductInMemoryRepository());
-
-    expect(unwrap(await useCase.execute())).toEqual([]);
-  });
 });

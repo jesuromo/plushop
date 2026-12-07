@@ -1,9 +1,9 @@
 # Plushop 🧸
 
-Plush toy store with a 5-step credit card checkout, built as a monorepo.
+Plush toy store with a card checkout in four steps, built as a monorepo.
 
 ```
-Product page → Card / Delivery info → Summary → Final status → Product page
+Product page → Card and delivery info → Summary → Final status → back to the product page
 ```
 
 ## Repository structure
@@ -21,8 +21,10 @@ Each folder has its own README: [`frontend/`](frontend/README.md), [`backend/`](
 
 ```
 Browser ──HTTPS──> CloudFront ──> S3 (Vue SPA)
+   ├─────HTTPS──> Payment gateway (card token and terms, public key)
    └─────HTTPS──> API Gateway (HTTP API) ──> Lambda (NestJS) ──> DynamoDB
-                                                 └──> Payment gateway (sandbox)
+                                                 ├──> SSM Parameter Store (gateway keys)
+                                                 └──> Payment gateway (sandbox, private key)
 ```
 
 ## Live URLs
@@ -47,12 +49,16 @@ The full design (attributes, keys, state machines, atomic writes and the reasoni
 
 ## Running locally
 
+There is no local database: the backend uses the DynamoDB tables created by [`infra/`](infra/README.md), so deploy
+it first and have an AWS profile.
+
 ```bash
 npm run install:all
-cp backend/.env.example backend/.env   # fill in sandbox keys
-npm --prefix backend run seed          # loads the dummy products
+cp backend/.env.example backend/.env     # AWS profile, table names (tofu output) and sandbox keys
+cp frontend/.env.example frontend/.env   # API URL and gateway public settings
+npm --prefix backend run seed            # loads the dummy products into the deployed table
 npm --prefix backend run start:dev
-npm --prefix frontend run dev
+npm --prefix frontend run dev            # http://localhost:5173
 ```
 
 The API listens on `http://localhost:3000`, with its Swagger documentation at `http://localhost:3000/docs`.
@@ -76,13 +82,16 @@ Jest, with a minimum of 80% enforced. Run with `npm --prefix backend run test:co
 
 | Package    | Tests | Statements | Branches | Functions | Lines  |
 | ---------- | ----- | ---------- | -------- | --------- | ------ |
-| `backend/` | 235   | 99.78%     | 86.75%   | 99.29%    | 99.88% |
-| `frontend/`| 100   | 98.91%     | 99.01%   | 95.94%    | 98.77% |
+| `backend/` | 241   | 99.78%     | 86.15%   | 99.28%    | 99.88% |
+| `frontend/`| 126   | 99.14%     | 99.11%   | 96.96%    | 99.04% |
 
 ## Future improvements
 
-- **Webhook and scheduled reconciliation.** A transaction stays `PENDING` when the payment gateway does not answer,
-  and today it is only resolved when someone reads it. Planned: an endpoint for the gateway events (checksum check,
-  then the payment is read again with the existing use case) and a scheduled job (EventBridge Scheduler and Lambda)
-  for the old `PENDING` transactions. Not built because the sandbox account of this exercise is shared and accepts a
-  single events URL per environment.
+- **Webhook for the gateway events.** An endpoint that checks the checksum of each event and then reads the payment
+  again with the existing use case, so a payment is completed without waiting for the browser. Not built because
+  the sandbox account of this exercise is shared and accepts a single events URL per environment.
+- **Scheduled reconciliation.** A job (EventBridge Scheduler and Lambda) for old `PENDING` transactions, which today
+  are only resolved when someone reads them. It would also recover the attempts that never got a gateway id (the
+  charge timed out) by searching with `GET /transactions?reference=<transaction id>`, and release the order when
+  nothing is found (see [Known limitations](backend/README.md#known-limitations)).
+- **Pagination of the catalog.** `GET /products` scans the whole table, which is fine for a small dummy catalog.

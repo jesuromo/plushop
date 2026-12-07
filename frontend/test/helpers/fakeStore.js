@@ -1,29 +1,20 @@
 import { createStore } from 'vuex';
+import checkoutActions from '../../src/store/actions/checkout';
+import paymentActions from '../../src/store/actions/payment';
+import productActions from '../../src/store/actions/products';
+import { initialProgress } from '../../src/store/progress';
 
+// A store with the real state shape and a spy for every real action, so components can be tested alone.
 export function fakeStore(state = {}) {
-  const actions = {};
-  [
-    'loadProducts',
-    'startCheckout',
-    'backToCheckout',
-    'cancelCheckout',
-    'submitCheckout',
-    'pay',
-    'loadTransaction',
-    'watchTransaction',
-    'resume',
-    'finish',
-  ].forEach((name) => (actions[name] = jest.fn()));
-  // Only for the tests, to put the store in a given state. The real store has no generic mutation.
-  const mutations = { setState: (current, changes) => Object.assign(current, changes) };
+  const actions = Object.fromEntries(
+    Object.keys({ ...productActions, ...checkoutActions, ...paymentActions }).map((name) => [
+      name,
+      jest.fn(),
+    ]),
+  );
   const store = createStore({
     state: () => ({
-      step: 'products',
-      selection: null,
-      form: { name: '', email: '', phone: '', address: '', city: '' },
-      order: null,
-      transaction: null,
-      paying: false,
+      ...initialProgress(),
       products: [],
       productsError: null,
       loading: false,
@@ -33,17 +24,21 @@ export function fakeStore(state = {}) {
       stillProcessing: false,
       ...state,
     }),
+    // Same as the real getter in src/store/index.js, which is not exported.
     getters: {
       selectedProduct: (current) =>
         current.products.find((product) => product.id === current.selection?.productId),
     },
-    mutations,
+    // Only for the tests, to put the store in a given state. The real store has no generic mutation.
+    mutations: { setState: (current, changes) => Object.assign(current, changes) },
     actions,
   });
-  return { store, actions, mutations };
+  return { store, actions };
 }
 
 export const money = (amountInCents) => ({ amountInCents, currency: 'COP' });
+
+export const transaction = (status, extra = {}) => ({ id: 't1', status, amount: money(3), ...extra });
 
 export const products = [
   {
@@ -56,3 +51,18 @@ export const products = [
   },
   { id: 'p2', name: 'Panda', description: 'Round', price: money(9900000), stock: 0 },
 ];
+
+export const order = {
+  id: 'o1',
+  items: [
+    { productId: 'p1', quantity: 2, unitPrice: money(11200000) },
+    { productId: 'unknown', quantity: 1, unitPrice: money(100000) },
+  ],
+  pricing: {
+    basePrice: money(22500000),
+    serviceFee: money(300000),
+    deliveryFee: money(1000000),
+    total: money(23800000),
+  },
+  delivery: { address: 'Street 1', city: 'Bogota' },
+};

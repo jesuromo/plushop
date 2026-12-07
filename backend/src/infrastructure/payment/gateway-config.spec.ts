@@ -1,19 +1,10 @@
 import { Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { withoutGatewayEnv } from '../../../test/utils/gateway-env';
 import { loadGatewayConfig } from './gateway-config';
 
 describe('loadGatewayConfig', () => {
-  const saved = { ...process.env };
-  beforeEach(() => {
-    // The test setup defines fake gateway settings; these tests need to start without them.
-    Object.keys(process.env)
-      .filter((name) => name.startsWith('GATEWAY_'))
-      .forEach((name) => delete process.env[name]);
-  });
-  afterEach(() => {
-    process.env = { ...saved };
-    jest.restoreAllMocks();
-  });
+  withoutGatewayEnv();
 
   const complete = {
     baseUrl: 'https://gateway.test/v1',
@@ -30,8 +21,8 @@ describe('loadGatewayConfig', () => {
   const configOf = (values: Record<string, string>) => new ConfigService(values);
   const never = () => Promise.reject(new Error('the parameter must not be read'));
   const logged = () => ({
-    warn: jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined),
-    error: jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined),
+    warn: jest.spyOn(Logger.prototype, 'warn'),
+    error: jest.spyOn(Logger.prototype, 'error'),
   });
 
   it('uses the environment variables when all of them are set', async () => {

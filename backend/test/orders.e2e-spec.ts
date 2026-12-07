@@ -116,28 +116,27 @@ describe('Orders API', () => {
       .expect(409);
   });
 
-  it('rejects malformed requests', async () => {
+  it.each<[string, object]>([
+    ['a malformed email', { ...customer, email: 'nope' }],
+    ['a field that is not allowed', { ...customer, admin: true }],
+  ])('rejects a customer with %s', async (_case, body) => {
+    await http().post('/customers').send(body).expect(400);
+  });
+
+  it.each<[string, object]>([
+    ['a malformed customer id', { customerId: 'nope' }],
+    ['no items', { items: [] }],
+    ['a quantity of zero', { items: [{ productId: 'bear-01', quantity: 0 }] }],
+    ['an empty delivery', { delivery: { address: '', city: '' } }],
+  ])('rejects an order with %s', async (_case, override) => {
     const { id: customerId } = await createCustomer();
     const items = [{ productId: 'bear-01', quantity: 1 }];
 
     await http()
-      .post('/customers')
-      .send({ ...customer, email: 'nope' })
-      .expect(400);
-    await http()
-      .post('/customers')
-      .send({ ...customer, admin: true })
-      .expect(400);
-    await http().post('/orders').send({ customerId: 'nope', items, delivery }).expect(400);
-    await http().post('/orders').send({ customerId, items: [], delivery }).expect(400);
-    await http()
       .post('/orders')
-      .send({ customerId, items: [{ productId: 'bear-01', quantity: 0 }], delivery })
+      .send({ customerId, items, delivery, ...override })
       .expect(400);
-    await http()
-      .post('/orders')
-      .send({ customerId, items, delivery: { address: '', city: '' } })
-      .expect(400);
-    await http().get('/orders/not-a-uuid').expect(400);
   });
+
+  it('rejects a malformed order id', () => http().get('/orders/not-a-uuid').expect(400));
 });

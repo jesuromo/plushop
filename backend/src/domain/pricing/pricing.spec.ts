@@ -1,6 +1,5 @@
-import { cop } from '../../../test/utils/money';
+import { cop, dollars } from '../../../test/utils/money';
 import { unwrap, unwrapError } from '../../../test/utils/result';
-import { Money } from '../../shared/money';
 import { Pricing } from './pricing';
 
 describe('Pricing', () => {
@@ -38,13 +37,7 @@ describe('Pricing', () => {
   });
 
   it('rejects amounts in different currencies', () => {
-    // Only COP exists today, so a Money in another currency has to be forced.
-    const dollars = Object.assign(Object.create(Money.prototype) as Money, {
-      amountInCents: 100,
-      currency: 'USD',
-    });
-
-    expect(unwrapError(Pricing.create(cop(100), dollars, cop(100))).type).toBe('CURRENCY_MISMATCH');
+    expect(unwrapError(Pricing.create(cop(100), dollars(100), cop(100))).type).toBe('CURRENCY_MISMATCH');
   });
 
   it('rejects an invalid quantity', () => {

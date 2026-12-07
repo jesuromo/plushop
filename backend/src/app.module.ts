@@ -11,7 +11,6 @@ import { ProductsModule } from './infrastructure/http/product/products.module';
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
-    // At most 100 requests per minute for each client.
     ThrottlerModule.forRoot([{ ttl: 60_000, limit: 100 }]),
     ProductsModule,
     CustomersModule,

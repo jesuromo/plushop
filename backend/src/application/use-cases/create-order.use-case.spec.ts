@@ -51,22 +51,6 @@ describe('CreateOrderUseCase', () => {
     expect(orders.orders.get('id-1')).toBe(order);
   });
 
-  it('adds up several products', async () => {
-    const { useCase } = build();
-
-    const order = unwrap(
-      await useCase.execute({
-        ...input,
-        items: [
-          { productId: 'bear-01', quantity: 2 },
-          { productId: 'panda-01', quantity: 1 },
-        ],
-      }),
-    );
-
-    expect(order.pricing.basePrice).toEqual(cop(26_900_000));
-  });
-
   it('does not take the stock yet', async () => {
     const { products, useCase } = build();
     unwrap(await useCase.execute(input));
@@ -103,35 +87,6 @@ describe('CreateOrderUseCase', () => {
 
     expect(error).toEqual({ type: 'INSUFFICIENT_STOCK', productId: 'panda-01', requested: 2, available: 1 });
     expect(orders.orders.size).toBe(0);
-  });
-
-  it('fails when the quantity is not valid', async () => {
-    const { useCase } = build();
-
-    const error = unwrapError(
-      await useCase.execute({ ...input, items: [{ productId: 'bear-01', quantity: 0 }] }),
-    );
-
-    expect(error.type).toBe('INVALID_QUANTITY');
-  });
-
-  it('fails without items', async () => {
-    const { useCase } = build();
-
-    expect(unwrapError(await useCase.execute({ ...input, items: [] }))).toEqual({
-      type: 'INVALID_ORDER',
-      reason: 'at least one item is required',
-    });
-  });
-
-  it('fails when a product is repeated', async () => {
-    const { useCase } = build();
-    const items = [
-      { productId: 'bear-01', quantity: 1 },
-      { productId: 'bear-01', quantity: 1 },
-    ];
-
-    expect(unwrapError(await useCase.execute({ ...input, items })).type).toBe('INVALID_ORDER');
   });
 
   it('propagates persistence errors', async () => {

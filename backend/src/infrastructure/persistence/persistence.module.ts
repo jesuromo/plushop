@@ -26,12 +26,11 @@ const inject = [DynamoDBDocumentClient, ConfigService];
       useFactory: () => DynamoDBDocumentClient.from(new DynamoDBClient({})),
     },
     {
-      provide: ProductElectroDbRepository,
+      provide: ProductRepository,
       inject,
       useFactory: (client: DynamoDBDocumentClient, config: ConfigService) =>
         new ProductElectroDbRepository(createProductEntity(client, config.getOrThrow('PRODUCTS_TABLE'))),
     },
-    { provide: ProductRepository, useExisting: ProductElectroDbRepository },
     {
       provide: CustomerRepository,
       inject,
@@ -63,13 +62,6 @@ const inject = [DynamoDBDocumentClient, ConfigService];
         ),
     },
   ],
-  exports: [
-    ProductRepository,
-    ProductElectroDbRepository,
-    CustomerRepository,
-    OrderRepository,
-    OrderPayments,
-    TransactionRepository,
-  ],
+  exports: [ProductRepository, CustomerRepository, OrderRepository, OrderPayments, TransactionRepository],
 })
 export class PersistenceModule {}

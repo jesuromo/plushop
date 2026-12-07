@@ -8,17 +8,14 @@ import { PersistenceError } from '../out/persistence.error';
 
 export interface CreateTransactionInput {
   orderId: string;
-  /** Single-use token of the card, created by the browser. */
   cardToken: string;
   installments: number;
-  /** Token of the gateway terms, accepted by the buyer. */
   acceptanceToken: string;
 }
 
 export type CreateTransactionError =
   OrderError | CustomerError | TransactionError | PaymentGatewayError | PersistenceError;
 
-/** Starts a payment attempt for an order. */
 export abstract class CreateTransactionPort {
   abstract execute(input: CreateTransactionInput): AsyncResult<Transaction, CreateTransactionError>;
 }

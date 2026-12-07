@@ -34,7 +34,6 @@ interface GatewayResponse {
   error?: { type?: unknown };
 }
 
-/** Talks to the payment gateway over HTTP */
 export class HttpPaymentGateway implements PaymentGateway {
   constructor(
     private readonly http: AxiosInstance,
@@ -42,7 +41,7 @@ export class HttpPaymentGateway implements PaymentGateway {
   ) {}
 
   charge(request: ChargeRequest): AsyncResult<GatewayPayment, PaymentGatewayError> {
-    return this.call<GatewayResponse>(() =>
+    return this.call(() =>
       this.http.post<GatewayResponse>(
         '/transactions',
         {
@@ -69,7 +68,7 @@ export class HttpPaymentGateway implements PaymentGateway {
   }
 
   findPayment(gatewayTransactionId: string): AsyncResult<GatewayPayment, PaymentGatewayError> {
-    return this.call<GatewayResponse>(() =>
+    return this.call(() =>
       this.http.get<GatewayResponse>(`/transactions/${encodeURIComponent(gatewayTransactionId)}`),
     )
       .andThen(toPayment)
